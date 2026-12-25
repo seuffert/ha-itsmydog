@@ -373,4 +373,5 @@ To respect IoT Venture's IP rate limits while supporting configurable intervals 
 - [x] Offline unit & HA integration tests (`pytest-homeassistant`: 56 tests across API models/client, config/options/reauth flows, coordinators/429 backoff, and all 7 platforms)
 - [x] Initial live testing on Home Assistant 2026.12+ (Magic Link config flow, entity loading, GPS map, manual refresh verified; removed deprecated `battery_level` override on `TrackerEntity`)
 - [x] GitHub CI & Marketplace validation passing (`CI`, `Validate with hassfest`, `Validate Marketplace` / `hacs/action` 10/10)
-- [ ] Soak testing in Home Assistant (zone entry/exit automations, write/control actions, long-term activity history, reauth) & publish `0.1.0-alpha.2` GitHub pre-release
+- [x] Publish `0.1.0-alpha.2` GitHub pre-release (`https://github.com/seuffert/ha-itsmydog/releases/tag/0.1.0-alpha.2`)
+- [ ] Soak testing in Home Assistant (Marketplace install with pre-releases enabled, zone entry/exit automations, write/control actions, long-term activity history, reauth)
