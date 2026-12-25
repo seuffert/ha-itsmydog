@@ -1,0 +1,36 @@
+# Python / Virtual Environments
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.Python
+build/
+dist/
+.venv/
+venv/
+env/
+
+# Testing / Linting / Type Checking
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+coverage.xml
+htmlcov/
+
+# Local Secrets / Credentials (NEVER commit)
+.env
+.env.*
+*.local
+secrets.yaml
+tokens.json
+
+# IDE / OS
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
