@@ -1,6 +1,6 @@
 # Project Plan: Home Assistant Integration for IT'S MY DOG (IoT Venture)
 
-**Status:** `0.1.0-alpha.1` (Early Development / Active Testing) — Standalone API Client, HA Marketplace Integration & Offline Tests Implemented  
+**Status:** `0.1.0-alpha.2` (Early Development / Active Testing) — Standalone API Client, HA Marketplace Integration & Offline Tests Implemented  
 **Last Updated:** 2026-12-25
 
 ---
@@ -88,7 +88,7 @@ All initial planning decisions are now confirmed:
 
 - **Target Home Assistant Version:** Home Assistant **2026.12+**
 - **Repository & Licensing:**
-  - GitHub Repository: `https://github.com/seuffert/ha-itsmydog` (private initially)
+  - GitHub Repository: `https://github.com/seuffert/ha-itsmydog` (public)
   - License: **MIT** (`LICENSE`)
   - AI Contributor Guidelines: **`AGENTS.md`** at the repository root
 - **Strict No-PII / Privacy Policy (Mandatory Across Entire Repo):**
@@ -372,4 +372,5 @@ To respect IoT Venture's IP rate limits while supporting configurable intervals 
 ### Phase 4: Testing & Refinement
 - [x] Offline unit & HA integration tests (`pytest-homeassistant`: 56 tests across API models/client, config/options/reauth flows, coordinators/429 backoff, and all 7 platforms)
 - [x] Initial live testing on Home Assistant 2026.12+ (Magic Link config flow, entity loading, GPS map, manual refresh verified; removed deprecated `battery_level` override on `TrackerEntity`)
-- [ ] Marketplace readiness check (`hassfest`, `hacs/action`, GitHub description/topics/issues/release)
+- [x] GitHub CI & Marketplace validation passing (`CI`, `Validate with hassfest`, `Validate Marketplace` / `hacs/action` 10/10)
+- [ ] Soak testing in Home Assistant (zone entry/exit automations, write/control actions, long-term activity history, reauth) & publish `0.1.0-alpha.2` GitHub pre-release
