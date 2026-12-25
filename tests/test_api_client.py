@@ -1,5 +1,6 @@
 """Offline unit tests for ItsMyDogApiClient (strictly local, zero network I/O)."""
 
+import asyncio
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
@@ -448,6 +449,7 @@ async def test_rate_limit_parses_numeric_and_http_date_retry_after() -> None:
     [
         TimeoutError("timed out"),
         aiohttp.ClientError("network down"),
+        OSError("network unreachable"),
         FakeResponse(200, json_error=ValueError("invalid json")),
         FakeResponse(200, ["not", "an", "object"]),
         FakeResponse(200, {"battery": "wrong-type"}),
@@ -456,11 +458,40 @@ async def test_rate_limit_parses_numeric_and_http_date_retry_after() -> None:
 async def test_transport_and_malformed_payload_errors(
     outcome: FakeResponse | Exception,
 ) -> None:
-    """Timeouts, aiohttp errors, invalid JSON, and bad schemas raise ConnectionError."""
+    """Timeouts, OS/aiohttp errors, invalid JSON, and bad schemas raise ConnectionError."""
     client, _ = _make_client([outcome])
 
     with pytest.raises(ItsMyDogConnectionError):
         await client.async_get_status(TEST_SERIAL)
+
+
+async def test_request_timeout_aborts_hanging_endpoint() -> None:
+    """A hanging endpoint is aborted cleanly via asyncio.timeout as ConnectionError."""
+
+    class HangingResponse(FakeResponse):
+        async def __aenter__(self) -> Self:
+            await asyncio.sleep(5.0)
+            return self
+
+    session = FakeSession([HangingResponse(200, {})])
+    client = ItsMyDogApiClient(
+        session=cast(aiohttp.ClientSession, session),
+        access_token=TEST_TOKEN,
+        request_timeout=0.05,
+    )
+
+    with pytest.raises(ItsMyDogConnectionError, match="timed out"):
+        await client.async_get_status(TEST_SERIAL)
+
+
+def test_invalid_request_timeout_rejected() -> None:
+    """Non-positive request timeouts raise ValueError immediately."""
+    session = FakeSession([])
+    with pytest.raises(ValueError, match="request_timeout"):
+        ItsMyDogApiClient(
+            session=cast(aiohttp.ClientSession, session),
+            request_timeout=0,
+        )
 
 
 async def test_logs_never_contain_tokens_or_emails(

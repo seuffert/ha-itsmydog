@@ -11,6 +11,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from .api import (
     Fence,
     ItsMyDogAuthError,
+    ItsMyDogConnectionError,
     ItsMyDogError,
     ItsMyDogPaymentRequiredError,
     ItsMyDogRateLimitError,
@@ -49,6 +50,11 @@ def _raise_for_api_error(
         raise HomeAssistantError(
             translation_domain=DOMAIN,
             translation_key="rate_limited",
+        ) from err
+    if isinstance(err, ItsMyDogConnectionError):
+        raise HomeAssistantError(
+            translation_domain=DOMAIN,
+            translation_key="cannot_connect",
         ) from err
     raise HomeAssistantError(
         translation_domain=DOMAIN,

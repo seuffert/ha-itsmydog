@@ -1,7 +1,7 @@
 """DataUpdateCoordinators and runtime data for the IT'S MY DOG integration."""
 
 from dataclasses import dataclass
-from datetime import timedelta
+from datetime import datetime, timedelta
 import logging
 from typing import override
 
@@ -96,11 +96,22 @@ class ItsMyDogBaseCoordinator[DataT](DataUpdateCoordinator[DataT]):
         self.serialnumber = serialnumber
         self._base_update_interval = update_interval
         self._rate_limit_backoff_count = 0
+        self._last_sync_at: datetime | None = None
+
+    @property
+    def base_update_interval(self) -> timedelta:
+        """Return the configured base polling interval without backoff."""
+        return self._base_update_interval
 
     @property
     def rate_limit_backoff_count(self) -> int:
         """Return the current consecutive rate-limit backoff step count."""
         return self._rate_limit_backoff_count
+
+    @property
+    def last_sync_at(self) -> datetime | None:
+        """Return the UTC timestamp of the last successful API sync."""
+        return self._last_sync_at
 
     async def _async_fetch_data(self) -> DataT:
         """Fetch coordinator-specific data from the API."""
@@ -159,6 +170,7 @@ class ItsMyDogBaseCoordinator[DataT](DataUpdateCoordinator[DataT]):
             self._rate_limit_backoff_count = 0
             self.update_interval = self._base_update_interval
 
+        self._last_sync_at = dt_util.utcnow()
         return data
 
 

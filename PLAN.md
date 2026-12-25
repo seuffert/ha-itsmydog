@@ -1,6 +1,6 @@
 # Project Plan: Home Assistant Integration for IT'S MY DOG (IoT Venture)
 
-**Status:** `0.1.0-alpha.2` (Early Development / Active Testing) — Standalone API Client, HA Marketplace Integration & Offline Tests Implemented  
+**Status:** `0.1.0-alpha.3` (Early Development / Active Testing) — Standalone API Client, HA Marketplace Integration & Offline Tests Implemented  
 **Last Updated:** 2026-12-25
 
 ---
@@ -370,8 +370,9 @@ To respect IoT Venture's IP rate limits while supporting configurable intervals 
 - [x] Implement HA Marketplace integration (`custom_components/itsmydog/`: `config_flow`, `coordinator`, `device_tracker`, `sensor`, `binary_sensor`, `switch`, `number`, `select`, `button`)
 
 ### Phase 4: Testing & Refinement
-- [x] Offline unit & HA integration tests (`pytest-homeassistant`: 56 tests across API models/client, config/options/reauth flows, coordinators/429 backoff, and all 7 platforms)
+- [x] Offline unit & HA integration tests (`pytest-homeassistant`: 62 tests across API models/client, config/options/reauth flows, coordinators/429 backoff, diagnostics redaction, and all 7 platforms)
 - [x] Initial live testing on Home Assistant 2026.12+ (Magic Link config flow, entity loading, GPS map, manual refresh verified; removed deprecated `battery_level` override on `TrackerEntity`)
 - [x] GitHub CI & Marketplace validation passing (`CI`, `Validate with hassfest`, `Validate Marketplace` / `hacs/action` 10/10)
 - [x] Publish `0.1.0-alpha.2` GitHub pre-release (`https://github.com/seuffert/ha-itsmydog/releases/tag/0.1.0-alpha.2`)
-- [ ] Soak testing in Home Assistant (Marketplace install with pre-releases enabled, zone entry/exit automations, write/control actions, long-term activity history, reauth)
+- [x] Add cumulative `Total walk distance` (`TOTAL_INCREASING` + `RestoreEntity`), diagnostic sensors (`Last status sync`, `Last details sync`, `GPS sending interval`), tracker/subscription metadata attributes, HA `diagnostics.py` (with PII redaction), and harden API timeout/`OSError` handling
+- [ ] Soak testing in Home Assistant (Marketplace install with pre-releases enabled, zone entry/exit automations, write/control actions, long-term activity/walk statistics, reauth)

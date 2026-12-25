@@ -10,6 +10,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .api import (
     ItsMyDogAuthError,
+    ItsMyDogConnectionError,
     ItsMyDogError,
     ItsMyDogPaymentRequiredError,
     ItsMyDogRateLimitError,
@@ -122,6 +123,11 @@ class ItsMyDogMovementGoalNumber(
             raise HomeAssistantError(
                 translation_domain=DOMAIN,
                 translation_key="rate_limited",
+            ) from err
+        except ItsMyDogConnectionError as err:
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="cannot_connect",
             ) from err
         except ItsMyDogError as err:
             raise HomeAssistantError(

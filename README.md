@@ -12,15 +12,15 @@
 
 Home Assistant custom integration for **IT'S MY DOG** GPS pet trackers (operated by IoT Venture GmbH, including migrated Fressnapf GPS Trackers) using the IoT Venture Pet Tracker API v3.
 
-> **Alpha Release (`0.1.0-alpha.2`) — Early Development:** This integration is in early development and active testing. Entity names, unique IDs, configuration options, and behavior may change before `1.0.0`, and unexpected bugs may occur. Please back up your Home Assistant configuration before testing and report any issues you encounter.
+> **Alpha Release (`0.1.0-alpha.3`) — Early Development:** This integration is in early development and active testing. Entity names, unique IDs, configuration options, and behavior may change before `1.0.0`, and unexpected bugs may occur. Please back up your Home Assistant configuration before testing and report any issues you encounter.
 
 ## Features
 
 - **GPS Location & Zone Tracking (`device_tracker`):** Current coordinates, GPS accuracy, pet icon, and native Home Assistant Zone integration for enter/leave automations.
 - **Safe Zones / Fences (`binary_sensor`, `switch`):** Presence indicators (`on` inside / `off` outside) for each configured IT'S MY DOG Safe Zone and per-fence alert mute toggles.
-- **Tracker Health (`sensor`, `binary_sensor`):** Battery level, charging status, connected status, last seen timestamp, flashlight availability, and subscription end date.
+- **Tracker Health & Diagnostics (`sensor`, `binary_sensor`, `diagnostics`):** Battery level, charging status, connected status, last seen timestamp, flashlight availability, subscription end date, active GPS sending interval, last status/details sync timestamps, and redacted Home Assistant Diagnostics download.
 - **Device Controls (`switch`, `select`, `button`):** Live tracking toggle with selectable session durations, energy-saving mode, flashlight toggle, transmission mode sensor, and manual refresh button.
-- **Activity & Walks (`sensor`, `binary_sensor`, `number`):** Daily movement minutes, editable daily movement goal (15–180 min), goal-reached indicator, activity intensity ratio, suggested goal, and latest walk distance, duration, and average speed.
+- **Activity & Walks (`sensor`, `binary_sensor`, `number`):** Daily movement minutes, editable daily movement goal (15–180 min), goal-reached indicator, activity intensity ratio, suggested goal, latest walk distance/duration/average speed, and cumulative **Total walk distance** (`TOTAL_INCREASING`, persisted across restarts for HA Long-Term Statistics & Utility Meter monthly/yearly totals).
 - **Rate-Limit Friendly Polling:** Two-tier cloud polling (configurable fast status/position and slow details intervals in Options) with automatic exponential backoff on HTTP 429 responses.
 
 <!-- ha-marketplace:exclude-start -->

@@ -1,6 +1,6 @@
 """Device tracker platform for the IT'S MY DOG integration."""
 
-from typing import override
+from typing import Any, override
 
 from homeassistant.components.device_tracker import SourceType, TrackerEntity
 from homeassistant.core import HomeAssistant, callback
@@ -88,3 +88,17 @@ class ItsMyDogTrackerEntity(
     def entity_picture(self) -> str | None:
         """Return the periodically refreshed signed pet icon URL."""
         return self._device_coordinators.details.data.device.icon
+
+    @property
+    @override
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        """Return GPS sample and receipt timestamps from the latest fix."""
+        pos = self.coordinator.data.latest_position
+        if pos is None:
+            return None
+        return {
+            "sampled_at": (
+                pos.sampled_at.isoformat() if pos.sampled_at is not None else None
+            ),
+            "received_at": pos.received_at.isoformat(),
+        }

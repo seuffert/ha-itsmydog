@@ -164,6 +164,18 @@
       },
       "last_walk_average_speed": {
         "name": "Letzter Spaziergang Durchschnittsgeschwindigkeit"
+      },
+      "total_walk_distance": {
+        "name": "Gesamtdistanz Spaziergänge"
+      },
+      "sending_interval": {
+        "name": "GPS-Sendeintervall"
+      },
+      "last_status_sync": {
+        "name": "Letzter Status-Abruf"
+      },
+      "last_details_sync": {
+        "name": "Letzter Detail-Abruf"
       }
     },
     "switch": {

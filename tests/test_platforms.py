@@ -7,13 +7,18 @@ from unittest.mock import AsyncMock
 
 from freezegun.api import FrozenDateTimeFactory
 import pytest
-from pytest_homeassistant.common import MockConfigEntry
+from pytest_homeassistant.common import (
+    MockConfigEntry,
+    mock_restore_cache_with_extra_data,
+)
 
 from custom_components.itsmydog.api import (
     DeviceStatus,
+    ItsMyDogConnectionError,
     ItsMyDogPaymentRequiredError,
     ItsMyDogRateLimitError,
     Position,
+    TripSummary,
 )
 from custom_components.itsmydog.const import DOMAIN
 from homeassistant.components.button import DOMAIN as BUTTON_DOMAIN, SERVICE_PRESS
@@ -107,6 +112,8 @@ async def test_device_tracker_and_sensors(
     assert tracker_state.attributes["longitude"] == pytest.approx(8.0001)
     assert tracker_state.attributes["gps_accuracy"] == 5
     assert "battery_level" not in tracker_state.attributes
+    assert tracker_state.attributes["sampled_at"] == "2026-12-25T10:14:55+01:00"
+    assert tracker_state.attributes["received_at"] == "2026-12-25T10:15:00.250000+01:00"
     assert (
         tracker_state.attributes["entity_picture"]
         == "https://example.invalid/icons/buddy.png"
@@ -122,6 +129,7 @@ async def test_device_tracker_and_sensors(
         "last_walk_distance": "1850",
         "last_walk_duration": "2100",
         "last_walk_average_speed": "3",
+        "sending_interval": "300",
     }
     for suffix, expected in expected_sensors.items():
         entity_id = entity_registry.async_get_entity_id(
@@ -132,23 +140,57 @@ async def test_device_tracker_and_sensors(
         assert state is not None
         assert state.state == expected
 
-    # Extra attributes on intensity and last walk distance
-    intensity_id = entity_registry.async_get_entity_id(
-        "sensor", DOMAIN, f"{TEST_SERIAL}_activity_intensity"
+    # Extra attributes on intensity, subscription, sending interval, sync timestamps, and last walk
+    intensity_id = _require_entity_id(
+        entity_registry, "sensor", f"{TEST_SERIAL}_activity_intensity"
     )
-    assert intensity_id is not None
-    intensity_state = hass.states.get(intensity_id)
-    assert intensity_state is not None
+    intensity_state = _require_state(hass, intensity_id)
     assert intensity_state.attributes["baseline_days"] == 6
     assert intensity_state.attributes["normal_min"] == pytest.approx(0.8)
 
-    walk_id = entity_registry.async_get_entity_id(
-        "sensor", DOMAIN, f"{TEST_SERIAL}_last_walk_distance"
+    walk_id = _require_entity_id(
+        entity_registry, "sensor", f"{TEST_SERIAL}_last_walk_distance"
     )
-    assert walk_id is not None
-    walk_state = hass.states.get(walk_id)
-    assert walk_state is not None
+    walk_state = _require_state(hass, walk_id)
     assert walk_state.attributes["trip_id"] == 900002
+
+    sub_id = _require_entity_id(
+        entity_registry, "sensor", f"{TEST_SERIAL}_subscription_end"
+    )
+    sub_state = _require_state(hass, sub_id)
+    assert sub_state.attributes["open_ended"] is False
+    assert sub_state.attributes["tracker_type"] == "dog"
+    assert sub_state.attributes["generation"] == "2.1"
+    assert sub_state.attributes["migration_status"] == "not_applicable"
+
+    interval_id = _require_entity_id(
+        entity_registry, "sensor", f"{TEST_SERIAL}_sending_interval"
+    )
+    interval_state = _require_state(hass, interval_id)
+    assert interval_state.attributes["base_interval_s"] == 300
+    assert interval_state.attributes["live_tracking_interval_s"] == 15
+    assert interval_state.attributes["energy_saving_interval_s"] == 600
+
+    # Switching transmission_mode updates active GPS sending interval dynamically
+    raw_status = load_synthetic_fixture("status.json")
+    raw_status["transmission_mode"] = "live_tracking"
+    mock_api_client.async_get_status.return_value = DeviceStatus.from_dict(raw_status)
+    await mock_config_entry.runtime_data.devices[TEST_SERIAL].status.async_refresh()
+    await hass.async_block_till_done()
+    assert _require_state(hass, interval_id).state == "15"
+
+    # Diagnostic sync timestamp sensors
+    for sync_key, expected_base_s in (
+        ("last_status_sync", 900),
+        ("last_details_sync", 3600),
+    ):
+        sync_id = _require_entity_id(
+            entity_registry, "sensor", f"{TEST_SERIAL}_{sync_key}"
+        )
+        sync_state = _require_state(hass, sync_id)
+        assert sync_state.state.startswith("2026-12-25T11:00:00")
+        assert sync_state.attributes["base_interval_s"] == expected_base_s
+        assert sync_state.attributes["rate_limit_backoff_count"] == 0
 
 
 async def test_binary_sensors_and_safe_zone_exit_transition(
@@ -386,6 +428,110 @@ async def test_action_errors_raise_home_assistant_error(
             {ATTR_ENTITY_ID: goal_num_id, ATTR_VALUE: 100},
             blocking=True,
         )
+
+    mock_api_client.async_set_energy_saving.side_effect = ItsMyDogConnectionError(
+        "unreachable"
+    )
+    with pytest.raises(HomeAssistantError):
+        await hass.services.async_call(
+            SWITCH_DOMAIN,
+            SERVICE_TURN_ON,
+            {ATTR_ENTITY_ID: energy_id},
+            blocking=True,
+        )
+
+
+async def test_total_walk_distance_accumulation_and_deduplication(
+    hass: HomeAssistant,
+    mock_api_client: AsyncMock,
+    mock_config_entry: MockConfigEntry,
+    freezer: FrozenDateTimeFactory,
+    entity_registry: er.EntityRegistry,
+) -> None:
+    """Total walk distance sums completed walks once, ignores in-progress, and grows."""
+    await _setup_integration(hass, mock_config_entry, freezer)
+
+    total_id = _require_entity_id(
+        entity_registry, "sensor", f"{TEST_SERIAL}_total_walk_distance"
+    )
+    # Fixture has 2 completed walks: 1850m + 3200m = 5050m = 5.05 km
+    state = _require_state(hass, total_id)
+    assert float(state.state) == pytest.approx(5.05)
+    assert state.attributes["walks_counted"] == 2
+
+    # In-progress walk (ended_at=None) must NOT be added yet
+    existing_trips = list(mock_api_client.async_get_trips.return_value)
+    in_progress = TripSummary.from_dict(
+        {
+            "id": 900003,
+            "distance": 400,
+            "average_speed": 3,
+            "duration_s": 500,
+            "started_at": "2026-12-25T11:30:00.000+01:00",
+            "ended_at": None,
+        }
+    )
+    mock_api_client.async_get_trips.return_value = [in_progress, *existing_trips]
+    await mock_config_entry.runtime_data.devices[TEST_SERIAL].details.async_refresh()
+    await hass.async_block_till_done()
+    assert float(_require_state(hass, total_id).state) == pytest.approx(5.05)
+    assert _require_state(hass, total_id).attributes["walks_counted"] == 2
+
+    # Once walk 900003 finishes at 1450m, it is added once (5050 + 1450 = 6500m = 6.5 km)
+    completed = TripSummary.from_dict(
+        {
+            "id": 900003,
+            "distance": 1450,
+            "average_speed": 3,
+            "duration_s": 1600,
+            "started_at": "2026-12-25T11:30:00.000+01:00",
+            "ended_at": "2026-12-25T11:56:40.000+01:00",
+        }
+    )
+    mock_api_client.async_get_trips.return_value = [completed, *existing_trips]
+    await mock_config_entry.runtime_data.devices[TEST_SERIAL].details.async_refresh()
+    await hass.async_block_till_done()
+    assert float(_require_state(hass, total_id).state) == pytest.approx(6.5)
+    assert _require_state(hass, total_id).attributes["walks_counted"] == 3
+
+    # Another poll with the same trips does not double-count
+    await mock_config_entry.runtime_data.devices[TEST_SERIAL].details.async_refresh()
+    await hass.async_block_till_done()
+    assert float(_require_state(hass, total_id).state) == pytest.approx(6.5)
+    assert _require_state(hass, total_id).attributes["walks_counted"] == 3
+
+
+async def test_total_walk_distance_restores_across_restart(
+    hass: HomeAssistant,
+    mock_api_client: AsyncMock,
+    mock_config_entry: MockConfigEntry,
+    freezer: FrozenDateTimeFactory,
+    entity_registry: er.EntityRegistry,
+) -> None:
+    """Restored walk accumulator keeps prior total and skips already-counted trips."""
+    # Pre-seed restore cache with 10,000m already accumulated including trip 900001
+    mock_restore_cache_with_extra_data(
+        hass,
+        [
+            (
+                State("sensor.buddy_total_walk_distance", "10.00"),
+                {
+                    "total_distance_m": 10000,
+                    "counted_trip_ids": [900001],
+                    "walks_counted": 5,
+                },
+            )
+        ],
+    )
+    await _setup_integration(hass, mock_config_entry, freezer)
+
+    total_id = _require_entity_id(
+        entity_registry, "sensor", f"{TEST_SERIAL}_total_walk_distance"
+    )
+    # Only uncounted trip 900002 (1850m) is added -> 11850m = 11.85 km, walks_counted = 6
+    state = _require_state(hass, total_id)
+    assert float(state.state) == pytest.approx(11.85)
+    assert state.attributes["walks_counted"] == 6
 
 
 def test_translations_and_manifest_consistency() -> None:

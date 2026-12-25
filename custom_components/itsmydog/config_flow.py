@@ -30,6 +30,7 @@ from .api import (
     ItsMyDogApiClient,
     ItsMyDogAuthError,
     ItsMyDogConnectionError,
+    ItsMyDogError,
     ItsMyDogNotFoundError,
     ItsMyDogRateLimitError,
     ItsMyDogValidationError,
@@ -283,7 +284,7 @@ class ItsMyDogConfigFlow(ConfigFlow, domain=DOMAIN):
                 errors["base"] = "rate_limited"
             except ItsMyDogAuthError:
                 errors["base"] = "invalid_auth"
-            except ItsMyDogConnectionError:
+            except ItsMyDogConnectionError, ItsMyDogError:
                 errors["base"] = "cannot_connect"
             except Exception:
                 _LOGGER.exception("Unexpected error validating IT'S MY DOG token")

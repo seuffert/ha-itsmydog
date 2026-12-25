@@ -101,6 +101,8 @@ class ItsMyDogApiClient:
         monotonic: Callable[[], float] = time.monotonic,
     ) -> None:
         """Initialize the API client with an injected aiohttp ClientSession."""
+        if request_timeout <= 0:
+            raise ValueError("request_timeout must be greater than 0")
         self._session = session
         self._access_token = access_token
         self._base_url = base_url.rstrip("/")
@@ -226,7 +228,7 @@ class ItsMyDogApiClient:
                     ) from err
         except TimeoutError as err:
             raise ItsMyDogConnectionError(f"Request timed out for {path}") from err
-        except aiohttp.ClientError as err:
+        except (aiohttp.ClientError, OSError) as err:
             raise ItsMyDogConnectionError(f"Connection error for {path}") from err
 
     def _parse_object[T](
