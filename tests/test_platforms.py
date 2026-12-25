@@ -106,7 +106,7 @@ async def test_device_tracker_and_sensors(
     assert tracker_state.attributes["latitude"] == pytest.approx(50.0002)
     assert tracker_state.attributes["longitude"] == pytest.approx(8.0001)
     assert tracker_state.attributes["gps_accuracy"] == 5
-    assert tracker_state.attributes["battery_level"] == 78
+    assert "battery_level" not in tracker_state.attributes
     assert (
         tracker_state.attributes["entity_picture"]
         == "https://example.invalid/icons/buddy.png"

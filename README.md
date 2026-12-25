@@ -2,6 +2,8 @@
 
 Home Assistant custom integration for **IT'S MY DOG** GPS pet trackers (operated by IoT Venture GmbH, including migrated Fressnapf GPS Trackers) using the IoT Venture Pet Tracker API v3.
 
+> **Alpha Release (`0.1.0-alpha.1`) — Early Development:** This integration is in early development and active testing. Entity names, unique IDs, configuration options, and behavior may change before `1.0.0`, and unexpected bugs may occur. Please back up your Home Assistant configuration before testing and report any issues you encounter.
+
 ## Features
 
 - **GPS Location & Zone Tracking (`device_tracker`):** Current coordinates, GPS accuracy, pet icon, and native Home Assistant Zone integration for enter/leave automations.
@@ -51,6 +53,10 @@ docker compose run --rm dev ruff format --check .
 docker compose run --rm dev mypy custom_components tests
 docker compose run --rm dev pytest
 ```
+
+## AI-Assisted Development Disclosure
+
+This project is developed with the assistance of AI coding tools (used to help draft code, tests, and documentation). All architecture decisions, generated code, test results, and releases are reviewed, tested, and approved by a human maintainer.
 
 ## License
 

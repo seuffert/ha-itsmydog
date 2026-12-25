@@ -1,6 +1,6 @@
 # Project Plan: Home Assistant Integration for IT'S MY DOG (IoT Venture)
 
-**Status:** Phase 3 Complete — Standalone API Client, HA Marketplace Integration & Offline Tests Implemented  
+**Status:** `0.1.0-alpha.1` (Early Development / Active Testing) — Standalone API Client, HA Marketplace Integration & Offline Tests Implemented  
 **Last Updated:** 2026-12-25
 
 ---
@@ -371,5 +371,5 @@ To respect IoT Venture's IP rate limits while supporting configurable intervals 
 
 ### Phase 4: Testing & Refinement
 - [x] Offline unit & HA integration tests (`pytest-homeassistant`: 56 tests across API models/client, config/options/reauth flows, coordinators/429 backoff, and all 7 platforms)
-- [ ] Live testing on Home Assistant 2026.12+ (automations, zone entry/exit triggers, history, UI/translations, reauth)
+- [x] Initial live testing on Home Assistant 2026.12+ (Magic Link config flow, entity loading, GPS map, manual refresh verified; removed deprecated `battery_level` override on `TrackerEntity`)
 - [ ] Marketplace readiness check (`hassfest`, `hacs/action`, GitHub description/topics/issues/release)

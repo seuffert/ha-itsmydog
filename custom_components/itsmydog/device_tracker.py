@@ -85,12 +85,6 @@ class ItsMyDogTrackerEntity(
 
     @property
     @override
-    def battery_level(self) -> int | None:
-        """Return the tracker battery percentage."""
-        return self.coordinator.data.status.battery
-
-    @property
-    @override
     def entity_picture(self) -> str | None:
         """Return the periodically refreshed signed pet icon URL."""
         return self._device_coordinators.details.data.device.icon
