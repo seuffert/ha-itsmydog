@@ -1,0 +1,17 @@
+{
+  "battery": 78,
+  "charging": false,
+  "last_seen_at": "2026-12-25T10:15:00.000+01:00",
+  "offline": false,
+  "energy_saving": {
+    "enabled": false,
+    "ends_at": null
+  },
+  "live_tracking": {
+    "enabled": false,
+    "ends_at": null
+  },
+  "transmission_mode": "base",
+  "led_activatable": true,
+  "flashlight_enabled": false
+}

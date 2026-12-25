@@ -1,0 +1,15 @@
+{
+  "id": 100001,
+  "email": "user@example.com",
+  "unconfirmed_email": null,
+  "firstname": "Alex",
+  "lastname": "Example",
+  "address": "-",
+  "langcode": "en",
+  "system_of_measurement": "metric",
+  "notification_enabled": true,
+  "notification_critical_alerts_enabled": true,
+  "notification_geofence_enabled": true,
+  "power_change_notification": true,
+  "undocumented_future_field": "ignored"
+}

@@ -365,8 +365,8 @@ To respect IoT Venture's IP rate limits while supporting configurable intervals 
 ### Phase 3: Implementation (Modular Client + HA Marketplace Integration)
 - [x] Initialize git repository & configure remote (`https://github.com/seuffert/ha-itsmydog`)
 - [x] Set up Docker-based Python 3.14 dev/build/test environment (`Dockerfile.dev`, `compose.yaml`, `.dockerignore` with `ruff`, `mypy`, `pytest-homeassistant`)
+- [x] Implement standalone async API client (`custom_components/itsmydog/api/`) with automatic `429` cooldown/backoff support and offline unit tests using strictly synthetic fixtures (`tests/test_api_models.py`, `tests/test_api_client.py`)
 - [ ] Create `custom_components/itsmydog/manifest.json`, `translations/{en,de}.json`, and `brand/` assets
-- [ ] Implement standalone async API client (`custom_components/itsmydog/api/`) with automatic `429` cooldown/backoff support and unit tests using strictly synthetic fixtures
 - [ ] Implement HA Marketplace integration (`custom_components/itsmydog/`: `config_flow`, `coordinator`, `device_tracker`, `sensor`, `binary_sensor`, `switch`, `number`, `select`, `button`)
 
 ### Phase 4: Testing & Refinement

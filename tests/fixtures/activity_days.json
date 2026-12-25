@@ -1,0 +1,33 @@
+{
+  "activity_days": [
+    {
+      "day": "2026-12-23",
+      "movement_minutes": null,
+      "movement_goal_minutes": 60,
+      "goal_reached": false,
+      "intensity_ratio": null
+    },
+    {
+      "day": "2026-12-24",
+      "movement_minutes": 105,
+      "movement_goal_minutes": 90,
+      "goal_reached": true,
+      "intensity_ratio": 1.12
+    },
+    {
+      "day": "2026-12-25",
+      "movement_minutes": 45,
+      "movement_goal_minutes": 90,
+      "goal_reached": false,
+      "intensity_ratio": 0.96
+    }
+  ],
+  "intensity_baseline_days": 6,
+  "intensity_scale": {
+    "min": 0.0,
+    "max": 2.0,
+    "normal_min": 0.8,
+    "normal_max": 1.2,
+    "min_baseline_days": 3
+  }
+}

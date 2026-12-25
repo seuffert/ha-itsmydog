@@ -1,0 +1,9 @@
+{
+  "minutes": 90,
+  "suggested_minutes": 75,
+  "limits": {
+    "min": 15,
+    "max": 180,
+    "step": 5
+  }
+}

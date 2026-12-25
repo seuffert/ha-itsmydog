@@ -1,0 +1,28 @@
+{
+  "serialnumber": "000000001",
+  "name": "Buddy",
+  "icon": "https://example.invalid/icons/buddy.png",
+  "movement_sending_interval": {
+    "base": 300,
+    "live_tracking": 15,
+    "energy_saving": 600
+  },
+  "type": "dog",
+  "open_ended": false,
+  "generation": "2.1",
+  "continuous_servicebookings_until": "2027-06-01T00:00:00.000+02:00",
+  "features": {
+    "flash_light": true,
+    "energy_saving_mode": true,
+    "geofence": false,
+    "flexible_live_tracking": true,
+    "pet_activity": true
+  },
+  "live_tracking_durations": [60, 120, 240, null],
+  "migration": {
+    "status": "not_applicable",
+    "available_at": null,
+    "target_tariffs": null,
+    "target_tracker_type": null
+  }
+}

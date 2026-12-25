@@ -1,0 +1,16 @@
+{
+  "fences": [
+    {
+      "id": 42,
+      "name": "Home",
+      "lat": "50.000000",
+      "lng": "8.000000",
+      "radius": "100.0",
+      "direction": "outgoing",
+      "notification_setting": {
+        "notifications": true,
+        "critical": true
+      }
+    }
+  ]
+}

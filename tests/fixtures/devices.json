@@ -1,0 +1,9 @@
+{
+  "devices": [
+    {
+      "serialnumber": "000000001",
+      "name": "Buddy",
+      "icon": "https://example.invalid/icons/buddy.png"
+    }
+  ]
+}
