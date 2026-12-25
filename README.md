@@ -72,8 +72,12 @@ docker compose run --rm dev pytest
 
 This project is developed with the assistance of AI coding tools (used to help draft code, tests, and documentation). All architecture decisions, generated code, test results, and releases are reviewed, tested, and approved by a human maintainer.
 
+## Disclaimer
+
+This is an independent, unofficial community project developed purely in the maintainer's free time. It is **not** affiliated with, authorized, maintained, sponsored, or endorsed by **IoT Venture GmbH**, **IT'S MY DOG**, or **Fressnapf** in any way. All product names, trademarks, and registered trademarks are the property of their respective owners.
+
+This integration is provided "as is", without warranty of any kind, and may break or stop working at any time if the upstream service or API changes. Use at your own risk.
+
 ## License
 
 This project is licensed under the [MIT License](LICENSE).
-
-This is an independent community integration and is not affiliated with or endorsed by IoT Venture GmbH or Fressnapf.
