@@ -1,0 +1,10 @@
+services:
+  dev:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    working_dir: /workspace
+    volumes:
+      - .:/workspace
+    environment:
+      - PYTEST_ADDOPTS=-o cache_dir=/tmp/.pytest_cache

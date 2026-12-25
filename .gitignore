@@ -29,6 +29,7 @@ tokens.json
 .vscode/*
 !.vscode/settings.json
 !.vscode/extensions.json
+*.code-workspace
 .idea/
 .DS_Store
 Thumbs.db

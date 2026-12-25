@@ -1,0 +1,199 @@
+[project]
+name = "ha-itsmydog"
+version = "0.1.0"
+description = "Home Assistant Marketplace custom integration for IT'S MY DOG GPS pet trackers (IoT Venture Pet Tracker API v3)."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.14.2"
+
+[project.urls]
+Homepage = "https://github.com/seuffert/ha-itsmydog"
+Repository = "https://github.com/seuffert/ha-itsmydog"
+Issues = "https://github.com/seuffert/ha-itsmydog/issues"
+
+[dependency-groups]
+dev = [
+  "mypy>=1.15.0",
+  "pytest-cov>=6.0.0",
+  "pytest-homeassistant>=2026.12.0",
+  "ruff>=0.17.7",
+]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+# Let Home Assistant install its httpx alias before respx is imported.
+addopts = "-p no:respx"
+pythonpath = ["."]
+testpaths = ["tests"]
+norecursedirs = [".git", ".venv"]
+
+[tool.coverage.run]
+source = ["custom_components/itsmydog"]
+branch = true
+
+[tool.coverage.report]
+exclude_lines = [
+  "pragma: no cover",
+  "def __repr__",
+  "raise AssertionError",
+  "raise NotImplementedError",
+  "if TYPE_CHECKING:",
+  "@overload",
+]
+
+[tool.mypy]
+python_version = "3.14"
+strict = true
+show_error_codes = true
+warn_unreachable = true
+warn_unused_ignores = true
+follow_imports = "silent"
+ignore_missing_imports = true
+files = ["custom_components/itsmydog", "tests"]
+
+[tool.ruff]
+target-version = "py314"
+required-version = ">=0.17.7"
+
+[tool.ruff.lint]
+select = [
+  "A001",   # Variable shadowing a Python builtin
+  "ASYNC",  # flake8-async
+  "B",      # flake8-bugbear
+  "BLE",    # flake8-blind-except
+  "C",      # mccabe + flake8-comprehensions
+  "COM818", # Trailing comma on bare tuple prohibited
+  "D",      # pydocstyle
+  "DTZ003", # Use datetime.now(tz=) instead of datetime.utcnow()
+  "DTZ004", # Use datetime.fromtimestamp(ts, tz=) instead of datetime.utcfromtimestamp(ts)
+  "DTZ011", # Use datetime.now(tz=).date() instead of date.today()
+  "E",      # pycodestyle errors
+  "F",      # pyflakes
+  "F541",   # f-string without placeholders
+  "FLY",    # flynt
+  "FURB",   # refurb
+  "G",      # flake8-logging-format
+  "I",      # isort
+  "ICN001", # import conventions
+  "ICN002", # import conventions
+  "INP",    # flake8-no-pep420
+  "ISC",    # flake8-implicit-str-concat
+  "LOG",    # flake8-logging
+  "N804",   # First argument of a class method should be named cls
+  "N805",   # First argument of a method should be named self
+  "N806",   # Variable in function should be snake_case
+  "N815",   # Variable in class scope should not be mixedCase
+  "PERF",   # Perflint
+  "PGH",    # pygrep-hooks
+  "PIE",    # flake8-pie
+  "PL",     # pylint
+  "PT",     # flake8-pytest-style
+  "PTH",    # flake8-pathlib
+  "PYI",    # flake8-pyi
+  "RET",    # flake8-return
+  "RSE",    # flake8-raise
+  "RUF",    # Ruff-specific rules
+  "S102",   # exec detected
+  "S103",   # bad-file-permissions
+  "S107",   # hardcoded password default
+  "S108",   # hardcoded temp file
+  "S301",   # pickle usage
+  "S306",   # mktemp usage
+  "S307",   # eval usage
+  "S602",   # subprocess popen with shell=True
+  "S604",   # call with shell=True
+  "S608",   # hardcoded SQL
+  "SIM",    # flake8-simplify
+  "SLF",    # flake8-self
+  "SLOT",   # flake8-slots
+  "T100",   # debug trace found
+  "T20",    # flake8-print
+  "TC",     # flake8-type-checking
+  "TID",    # flake8-tidy-imports
+  "TRY",    # tryceratops
+  "UP",     # pyupgrade
+  "W",      # pycodestyle warnings
+]
+
+ignore = [
+  "ASYNC109", # timeout parameter on async function
+  "ASYNC110", # asyncio.sleep in while loop
+  "B008",     # function call in default argument
+  "D202",     # blank lines after function docstring
+  "D203",     # 1 blank line before class docstring (conflicts with D211)
+  "D213",     # multi-line docstring summary on second line (conflicts with D212)
+  "D406",     # section name newline
+  "D407",     # section name underline
+  "D417",     # missing argument descriptions in docstring
+  "E501",     # line too long (handled by ruff format)
+  "PLR0911",  # too many return statements
+  "PLR0912",  # too many branches
+  "PLR0913",  # too many arguments
+  "PLR0915",  # too many statements
+  "PLR2004",  # magic value comparison
+  "PT011",    # pytest.raises too broad
+  "PT018",    # composite assertion
+  "SIM108",   # ternary operator
+  "TC001",    # type-checking imports can interfere with pytest patching
+  "TC002",
+  "TC003",
+  "TC006",
+  "TRY003",   # long exception messages
+  "TRY400",   # logging.exception vs logging.error
+  # Formatter compatibility
+  "W191",
+  "E111",
+  "E114",
+  "E117",
+  "D206",
+  "D300",
+  "Q",
+  "COM812",
+  "COM819",
+]
+
+[tool.ruff.lint.flake8-import-conventions.extend-aliases]
+"homeassistant.core.DOMAIN" = "HOMEASSISTANT_DOMAIN"
+"homeassistant.helpers.area_registry" = "ar"
+"homeassistant.helpers.category_registry" = "cr"
+"homeassistant.helpers.config_validation" = "cv"
+"homeassistant.helpers.device_registry" = "dr"
+"homeassistant.helpers.entity_registry" = "er"
+"homeassistant.helpers.floor_registry" = "fr"
+"homeassistant.helpers.issue_registry" = "ir"
+"homeassistant.helpers.label_registry" = "lr"
+"homeassistant.util.dt" = "dt_util"
+"homeassistant.util.json" = "json_util"
+"homeassistant.util.location" = "location_util"
+
+[tool.ruff.lint.flake8-import-conventions.banned-aliases]
+"probatio" = ["vol"]
+
+[tool.ruff.lint.flake8-pytest-style]
+fixture-parentheses = false
+mark-parentheses = false
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"async_timeout".msg = "Use asyncio.timeout instead."
+"pytz".msg = "Use zoneinfo instead."
+"voluptuous".msg = "Use probatio instead."
+"httpx".msg = "Use httpx2 or aiohttp instead."
+"__future__.annotations".msg = "Not needed on Python 3.14+."
+
+[tool.ruff.lint.isort]
+force-sort-within-sections = true
+known-first-party = ["custom_components.itsmydog", "homeassistant"]
+combine-as-imports = true
+split-on-trailing-comma = false
+
+[tool.ruff.lint.per-file-ignores]
+"custom_components/itsmydog/*/*" = ["TID252"]
+"tests/*" = ["S101", "SLF001", "TID252"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 25
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+property-decorators = ["propcache.api.cached_property"]
