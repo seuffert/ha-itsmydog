@@ -1,0 +1,201 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Mit IT'S MY DOG verbinden",
+        "description": "Wähle aus, wie du dich bei deinem IT'S MY DOG Konto anmelden möchtest.",
+        "menu_options": {
+          "magic_link": "Per E-Mail-Magic-Link anmelden (empfohlen)",
+          "token": "Mit API-Zugriffstoken anmelden (erweitert)"
+        }
+      },
+      "magic_link": {
+        "title": "Mit Magic Link anmelden",
+        "description": "Gib die E-Mail-Adresse deines IT'S MY DOG Kontos ein. Wir senden dir einen Anmeldelink.",
+        "data": {
+          "email": "E-Mail-Adresse"
+        }
+      },
+      "magic_link_wait": {
+        "title": "Magic Link bestätigen",
+        "description": "Wir haben einen Anmeldelink an {email} gesendet. Öffne die E-Mail und klicke auf den Link, um die Einrichtung abzuschließen."
+      },
+      "token": {
+        "title": "Mit Zugriffstoken anmelden",
+        "description": "Gib ein vorhandenes IT'S MY DOG Pet Tracker API v3 Zugriffstoken ein.",
+        "data": {
+          "access_token": "Zugriffstoken"
+        }
+      },
+      "reauth_confirm": {
+        "title": "IT'S MY DOG erneut authentifizieren",
+        "description": "Deine IT'S MY DOG Sitzung ist nicht mehr gültig. Wähle eine Methode zur erneuten Anmeldung.",
+        "menu_options": {
+          "magic_link": "Per E-Mail-Magic-Link anmelden (empfohlen)",
+          "token": "Mit API-Zugriffstoken anmelden (erweitert)"
+        }
+      },
+      "reconfigure": {
+        "title": "IT'S MY DOG neu konfigurieren",
+        "description": "Aktualisiere die Zugangsdaten für dein IT'S MY DOG Konto.",
+        "menu_options": {
+          "magic_link": "Per E-Mail-Magic-Link anmelden (empfohlen)",
+          "token": "Mit API-Zugriffstoken anmelden (erweitert)"
+        }
+      }
+    },
+    "progress": {
+      "wait_for_magic_link": "Warte auf Bestätigung des Magic Links für {email}..."
+    },
+    "error": {
+      "cannot_connect": "Verbindung zum IT'S MY DOG Dienst fehlgeschlagen. Bitte später erneut versuchen.",
+      "invalid_auth": "Anmeldung fehlgeschlagen. Bitte Zugangsdaten prüfen und erneut versuchen.",
+      "magic_link_timeout": "Zeitüberschreitung beim Warten auf die Bestätigung des Magic Links. Bitte neuen Link anfordern.",
+      "rate_limited": "Zu viele Anfragen an den IT'S MY DOG Dienst (HTTP 429). Bitte einige Minuten warten.",
+      "unknown": "Ein unerwarteter Fehler ist aufgetreten."
+    },
+    "abort": {
+      "account_change_not_allowed": "Du musst dich mit demselben IT'S MY DOG Konto anmelden, das ursprünglich eingerichtet wurde.",
+      "already_configured": "Dieses IT'S MY DOG Konto ist bereits eingerichtet.",
+      "reauth_successful": "Erneute Authentifizierung erfolgreich.",
+      "reconfigure_successful": "Neukonfiguration erfolgreich."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "IT'S MY DOG Abrufintervalle",
+        "description": "Lege fest, wie oft Home Assistant die IT'S MY DOG Cloud-API abfragt. Kürzere Intervalle erkennen Zonenwechsel schneller, verursachen aber mehr Anfragen.",
+        "data": {
+          "scan_interval": "Abrufintervall für Status und Position",
+          "details_scan_interval": "Abrufintervall für Details, Aktivität, Spaziergänge und Sicherheitszonen"
+        },
+        "data_description": {
+          "scan_interval": "Ruft Tracker-Status und neue GPS-Positionen ab (1–60 Minuten; Standard 15).",
+          "details_scan_interval": "Ruft Gerätedaten, Sicherheitszonen, Tagesaktivität, Bewegungsziel und Spaziergänge ab (15–360 Minuten; Standard 60)."
+        }
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "charging": {
+        "name": "Lädt"
+      },
+      "online": {
+        "name": "Verbunden"
+      },
+      "flashlight_available": {
+        "name": "Taschenlampe verfügbar"
+      },
+      "movement_goal_reached": {
+        "name": "Tägliches Bewegungsziel erreicht"
+      },
+      "safe_zone": {
+        "name": "Sicherheitszone {fence_name}"
+      }
+    },
+    "button": {
+      "refresh": {
+        "name": "Jetzt aktualisieren"
+      }
+    },
+    "device_tracker": {
+      "location": {
+        "name": "Standort"
+      }
+    },
+    "number": {
+      "movement_goal": {
+        "name": "Tägliches Bewegungsziel"
+      }
+    },
+    "select": {
+      "live_tracking_duration": {
+        "name": "Live-Tracking-Dauer",
+        "state": {
+          "60": "60 Minuten",
+          "120": "120 Minuten",
+          "240": "240 Minuten",
+          "indefinite": "Bis zum Ausschalten"
+        }
+      }
+    },
+    "sensor": {
+      "battery": {
+        "name": "Akku"
+      },
+      "last_seen": {
+        "name": "Zuletzt gesehen"
+      },
+      "transmission_mode": {
+        "name": "Ortungsmodus",
+        "state": {
+          "base": "Ausgewogen",
+          "energy_saving": "Energiesparen",
+          "live_tracking": "Live-Tracking",
+          "no_service": "Kein Tarif",
+          "special": "Spezial"
+        }
+      },
+      "live_tracking_ends_at": {
+        "name": "Live-Tracking endet um"
+      },
+      "energy_saving_ends_at": {
+        "name": "Energiesparen endet um"
+      },
+      "subscription_end": {
+        "name": "Tarifende"
+      },
+      "movement_today": {
+        "name": "Bewegung heute"
+      },
+      "activity_intensity": {
+        "name": "Bewegungsintensität"
+      },
+      "suggested_movement_goal": {
+        "name": "Empfohlenes Bewegungsziel"
+      },
+      "last_walk_distance": {
+        "name": "Letzter Spaziergang Distanz"
+      },
+      "last_walk_duration": {
+        "name": "Letzter Spaziergang Dauer"
+      },
+      "last_walk_average_speed": {
+        "name": "Letzter Spaziergang Durchschnittsgeschwindigkeit"
+      }
+    },
+    "switch": {
+      "live_tracking": {
+        "name": "Live-Tracking"
+      },
+      "energy_saving": {
+        "name": "Energiesparen"
+      },
+      "flashlight": {
+        "name": "Taschenlampe"
+      },
+      "safe_zone_notifications": {
+        "name": "Sicherheitszone {fence_name} Benachrichtigungen"
+      }
+    }
+  },
+  "exceptions": {
+    "invalid_auth": {
+      "message": "Die Authentifizierung bei der IT'S MY DOG API ist fehlgeschlagen. Bitte erneut anmelden."
+    },
+    "payment_required": {
+      "message": "Dieser IT'S MY DOG Tracker hat keinen aktiven Tarif."
+    },
+    "rate_limited": {
+      "message": "Das Anfragelimit der IT'S MY DOG API wurde überschritten. Das Abrufintervall wird automatisch gedrosselt."
+    },
+    "cannot_connect": {
+      "message": "Keine Verbindung zur IT'S MY DOG API möglich."
+    },
+    "action_failed": {
+      "message": "Der IT'S MY DOG Tracker hat die angeforderte Aktion abgelehnt."
+    }
+  }
+}

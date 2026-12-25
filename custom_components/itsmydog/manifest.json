@@ -1,0 +1,14 @@
+{
+  "domain": "itsmydog",
+  "name": "IT'S MY DOG",
+  "categories": ["pets"],
+  "codeowners": ["@seuffert"],
+  "config_flow": true,
+  "connectivity": ["cloud"],
+  "documentation": "https://github.com/seuffert/ha-itsmydog",
+  "integration_type": "hub",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/seuffert/ha-itsmydog/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}

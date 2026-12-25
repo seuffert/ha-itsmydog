@@ -2,16 +2,14 @@
 
 Home Assistant custom integration for **IT'S MY DOG** GPS pet trackers (operated by IoT Venture GmbH, including migrated Fressnapf GPS Trackers) using the IoT Venture Pet Tracker API v3.
 
-> **Status:** Early development — planning & repository setup complete; integration implementation in progress.
-
-## Features (Planned for v1)
+## Features
 
 - **GPS Location & Zone Tracking (`device_tracker`):** Current coordinates, GPS accuracy, pet icon, and native Home Assistant Zone integration for enter/leave automations.
-- **Safe Zones / Fences (`binary_sensor`, `switch`):** Presence indicators for each configured IT'S MY DOG Safe Zone and alert mute toggles.
-- **Tracker Health (`sensor`, `binary_sensor`):** Battery level, charging status, online/connected status, last seen timestamp, flashlight availability, and subscription end date.
+- **Safe Zones / Fences (`binary_sensor`, `switch`):** Presence indicators (`on` inside / `off` outside) for each configured IT'S MY DOG Safe Zone and per-fence alert mute toggles.
+- **Tracker Health (`sensor`, `binary_sensor`):** Battery level, charging status, connected status, last seen timestamp, flashlight availability, and subscription end date.
 - **Device Controls (`switch`, `select`, `button`):** Live tracking toggle with selectable session durations, energy-saving mode, flashlight toggle, transmission mode sensor, and manual refresh button.
 - **Activity & Walks (`sensor`, `binary_sensor`, `number`):** Daily movement minutes, editable daily movement goal (15–180 min), goal-reached indicator, activity intensity ratio, suggested goal, and latest walk distance, duration, and average speed.
-- **Rate-Limit Friendly Polling:** Conservative default polling interval (configurable in Options) with automatic exponential backoff on HTTP 429 responses.
+- **Rate-Limit Friendly Polling:** Two-tier cloud polling (configurable fast status/position and slow details intervals in Options) with automatic exponential backoff on HTTP 429 responses.
 
 <!-- ha-marketplace:exclude-start -->
 ## Installation

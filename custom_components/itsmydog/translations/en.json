@@ -1,0 +1,201 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect to IT'S MY DOG",
+        "description": "Choose how to sign in to your IT'S MY DOG account.",
+        "menu_options": {
+          "magic_link": "Sign in with email Magic Link (recommended)",
+          "token": "Sign in with API access token (advanced)"
+        }
+      },
+      "magic_link": {
+        "title": "Sign in with Magic Link",
+        "description": "Enter the email address registered with your IT'S MY DOG account. We will send you a sign-in link.",
+        "data": {
+          "email": "Email address"
+        }
+      },
+      "magic_link_wait": {
+        "title": "Confirm your Magic Link",
+        "description": "We sent a sign-in link to {email}. Open the email and click the link to finish setup."
+      },
+      "token": {
+        "title": "Sign in with access token",
+        "description": "Enter an existing IT'S MY DOG Pet Tracker API v3 access token.",
+        "data": {
+          "access_token": "Access token"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Re-authenticate IT'S MY DOG",
+        "description": "Your IT'S MY DOG session is no longer valid. Choose how to sign in again.",
+        "menu_options": {
+          "magic_link": "Sign in with email Magic Link (recommended)",
+          "token": "Sign in with API access token (advanced)"
+        }
+      },
+      "reconfigure": {
+        "title": "Reconfigure IT'S MY DOG",
+        "description": "Update the authentication credentials for your IT'S MY DOG account.",
+        "menu_options": {
+          "magic_link": "Sign in with email Magic Link (recommended)",
+          "token": "Sign in with API access token (advanced)"
+        }
+      }
+    },
+    "progress": {
+      "wait_for_magic_link": "Waiting for you to open the Magic Link sent to {email}..."
+    },
+    "error": {
+      "cannot_connect": "Could not connect to the IT'S MY DOG service. Please try again later.",
+      "invalid_auth": "Authentication failed. Please check your credentials and try again.",
+      "magic_link_timeout": "Timed out waiting for the Magic Link to be confirmed. Please request a new link.",
+      "rate_limited": "Too many requests to the IT'S MY DOG service (HTTP 429). Please wait a few minutes before trying again.",
+      "unknown": "An unexpected error occurred."
+    },
+    "abort": {
+      "account_change_not_allowed": "You must sign in with the same IT'S MY DOG account that was originally configured.",
+      "already_configured": "This IT'S MY DOG account is already configured.",
+      "reauth_successful": "Re-authentication was successful.",
+      "reconfigure_successful": "Reconfiguration was successful."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "IT'S MY DOG polling options",
+        "description": "Configure how often Home Assistant polls the IT'S MY DOG cloud API. Shorter intervals detect zone changes faster but make more requests.",
+        "data": {
+          "scan_interval": "Status and position polling interval",
+          "details_scan_interval": "Details, activity, trips, and safe zones polling interval"
+        },
+        "data_description": {
+          "scan_interval": "Fetches tracker status and incremental GPS positions (1–60 minutes; default 15).",
+          "details_scan_interval": "Fetches device metadata, safe zones, daily activity, movement goal, and walks (15–360 minutes; default 60)."
+        }
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "charging": {
+        "name": "Charging"
+      },
+      "online": {
+        "name": "Connected"
+      },
+      "flashlight_available": {
+        "name": "Flashlight available"
+      },
+      "movement_goal_reached": {
+        "name": "Daily movement goal reached"
+      },
+      "safe_zone": {
+        "name": "Safe zone {fence_name}"
+      }
+    },
+    "button": {
+      "refresh": {
+        "name": "Refresh now"
+      }
+    },
+    "device_tracker": {
+      "location": {
+        "name": "Location"
+      }
+    },
+    "number": {
+      "movement_goal": {
+        "name": "Daily movement goal"
+      }
+    },
+    "select": {
+      "live_tracking_duration": {
+        "name": "Live tracking duration",
+        "state": {
+          "60": "60 minutes",
+          "120": "120 minutes",
+          "240": "240 minutes",
+          "indefinite": "Until turned off"
+        }
+      }
+    },
+    "sensor": {
+      "battery": {
+        "name": "Battery"
+      },
+      "last_seen": {
+        "name": "Last seen"
+      },
+      "transmission_mode": {
+        "name": "Transmission mode",
+        "state": {
+          "base": "Balanced",
+          "energy_saving": "Energy saving",
+          "live_tracking": "Live tracking",
+          "no_service": "No service",
+          "special": "Special"
+        }
+      },
+      "live_tracking_ends_at": {
+        "name": "Live tracking ends at"
+      },
+      "energy_saving_ends_at": {
+        "name": "Energy saving ends at"
+      },
+      "subscription_end": {
+        "name": "Subscription end"
+      },
+      "movement_today": {
+        "name": "Movement today"
+      },
+      "activity_intensity": {
+        "name": "Activity intensity"
+      },
+      "suggested_movement_goal": {
+        "name": "Suggested movement goal"
+      },
+      "last_walk_distance": {
+        "name": "Last walk distance"
+      },
+      "last_walk_duration": {
+        "name": "Last walk duration"
+      },
+      "last_walk_average_speed": {
+        "name": "Last walk average speed"
+      }
+    },
+    "switch": {
+      "live_tracking": {
+        "name": "Live tracking"
+      },
+      "energy_saving": {
+        "name": "Energy saving"
+      },
+      "flashlight": {
+        "name": "Flashlight"
+      },
+      "safe_zone_notifications": {
+        "name": "Safe zone {fence_name} alerts"
+      }
+    }
+  },
+  "exceptions": {
+    "invalid_auth": {
+      "message": "Authentication with the IT'S MY DOG API failed. Please re-authenticate."
+    },
+    "payment_required": {
+      "message": "This IT'S MY DOG tracker does not have an active service plan."
+    },
+    "rate_limited": {
+      "message": "The IT'S MY DOG API rate limit was exceeded. Polling will back off automatically."
+    },
+    "cannot_connect": {
+      "message": "Could not communicate with the IT'S MY DOG API."
+    },
+    "action_failed": {
+      "message": "The IT'S MY DOG tracker rejected the requested action."
+    }
+  }
+}
