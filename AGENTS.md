@@ -26,7 +26,7 @@ Target Runtime: **Home Assistant 2026.12+** (Python **3.14+**)
 
 ### 1.3 Scope Discipline (v1)
 - v1 is strictly **pure API polling** (`iot_class: "cloud_polling"`). Do not add Android Companion App push bridges or unofficial FCM/APNs listeners.
-- Keep `PLAN.md` updated as milestones are completed or design decisions evolve.
+- Keep `PLAN.md` updated as milestones are completed or design decisions evolve, and record user-facing changes under `[Unreleased]` in `CHANGELOG.md`.
 
 ### 1.4 No AI Trailers in Git Commits
 - **NEVER** add `Co-authored-by` trailers (e.g., `Co-authored-by: Copilot ...`) or any other AI attribution footers to git commit messages.

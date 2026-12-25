@@ -120,6 +120,9 @@ async def async_setup_entry(
             tracked_ids: set[int] = fence_ids,
         ) -> None:
             new_entities: list[BinarySensorEntity] = []
+            tracked_ids.intersection_update(
+                fence.id for fence in dev_coords.details.data.fences
+            )
             for fence in dev_coords.details.data.fences:
                 if fence.id not in tracked_ids:
                     tracked_ids.add(fence.id)
@@ -211,9 +214,9 @@ class ItsMyDogSafeZoneBinarySensor(
             f"safe_zone_{fence.id}",
         )
         self._fence_id = fence.id
-        self._attr_translation_placeholders = {
-            "fence_name": fence.name or f"#{fence.id}"
-        }
+        self._inside: bool | None = None
+        self._set_fence_name(fence)
+        self._update_inside()
 
     @override
     async def async_added_to_hass(self) -> None:
@@ -230,10 +233,25 @@ class ItsMyDogSafeZoneBinarySensor(
         """Refresh state if fence coordinates, radius, or name changed."""
         fence = self._get_fence()
         if fence is not None:
-            self._attr_translation_placeholders = {
-                "fence_name": fence.name or f"#{fence.id}"
-            }
+            self._set_fence_name(fence)
+        self._update_inside()
         self.async_write_ha_state()
+
+    @override
+    @callback
+    def _handle_coordinator_update(self) -> None:
+        """Evaluate the Safe Zone against the latest GPS position."""
+        self._update_inside()
+        super()._handle_coordinator_update()
+
+    def _update_inside(self) -> None:
+        """Recalculate presence, ignoring fixes too inaccurate to decide."""
+        fence = self._get_fence()
+        pos = self.coordinator.data.latest_position
+        if fence is None or pos is None:
+            self._inside = None
+        else:
+            self._inside = fence.contains_position(pos, previous=self._inside)
 
     def _get_fence(self) -> Fence | None:
         """Look up the latest definition for this fence ID."""
@@ -245,18 +263,20 @@ class ItsMyDogSafeZoneBinarySensor(
     @property
     @override
     def available(self) -> bool:
-        """Return True while status is available and the fence still exists."""
-        return super().available and self._get_fence() is not None
+        """Return True while the fence exists and data is usable.
+
+        A failed poll alone must not trigger zone automations, so the last state
+        is kept until the position is too old.
+        """
+        return (
+            super().available or self.coordinator.position_is_current
+        ) and self._get_fence() is not None
 
     @property
     @override
     def is_on(self) -> bool | None:
-        """Return True when the latest GPS position is inside the Safe Zone."""
-        fence = self._get_fence()
-        pos = self.coordinator.data.latest_position
-        if fence is None or pos is None:
-            return None
-        return fence.contains(pos.latitude, pos.longitude)
+        """Return True inside the Safe Zone, or None if the position is too old."""
+        return self._inside if self.coordinator.position_is_current else None
 
     @property
     @override

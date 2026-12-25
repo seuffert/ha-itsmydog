@@ -68,11 +68,13 @@
         "description": "Lege fest, wie oft Home Assistant die IT'S MY DOG Cloud-API abfragt. Kürzere Intervalle erkennen Zonenwechsel schneller, verursachen aber mehr Anfragen.",
         "data": {
           "scan_interval": "Abrufintervall für Status und Position",
-          "details_scan_interval": "Abrufintervall für Details, Aktivität, Spaziergänge und Sicherheitszonen"
+          "details_scan_interval": "Abrufintervall für Details, Aktivität, Spaziergänge und Sicherheitszonen",
+          "max_position_age": "Maximales Alter der Position"
         },
         "data_description": {
           "scan_interval": "Ruft Tracker-Status und neue GPS-Positionen ab (1–60 Minuten; Standard 15).",
-          "details_scan_interval": "Ruft Gerätedaten, Sicherheitszonen, Tagesaktivität, Bewegungsziel und Spaziergänge ab (15–360 Minuten; Standard 60)."
+          "details_scan_interval": "Ruft Gerätedaten, Sicherheitszonen, Tagesaktivität, Bewegungsziel und Spaziergänge ab (15–360 Minuten; Standard 60).",
+          "max_position_age": "Wie lange der letzte Kontakt zum Tracker zurückliegen darf, bevor Sicherheitszonen unbekannt werden (15–1440 Minuten; Standard 60). Mindestens zwei Status-Abrufintervalle sind immer erlaubt."
         }
       }
     }
@@ -208,6 +210,12 @@
     },
     "action_failed": {
       "message": "Der IT'S MY DOG Tracker hat die angeforderte Aktion abgelehnt."
+    }
+  },
+  "issues": {
+    "no_active_service": {
+      "title": "IT'S MY DOG Tracker ohne aktiven Tarif",
+      "description": "Der Tracker {name} hat keinen aktiven Tarif, daher kann Home Assistant seine Daten nicht abrufen. Verlängere den Tarif in der IT'S MY DOG App. Home Assistant prüft dies regelmäßig und fügt den Tracker automatisch hinzu, sobald der Tarif aktiv ist."
     }
   }
 }

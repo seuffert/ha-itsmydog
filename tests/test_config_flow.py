@@ -1,5 +1,6 @@
 """Tests for the IT'S MY DOG config flow, reauth, reconfigure, and options flow."""
 
+from collections.abc import Generator
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -14,6 +15,7 @@ from custom_components.itsmydog.api import (
 )
 from custom_components.itsmydog.const import (
     CONF_DETAILS_SCAN_INTERVAL,
+    CONF_MAX_POSITION_AGE,
     CONF_USER_ID,
     DOMAIN,
 )
@@ -125,6 +127,7 @@ async def test_magic_link_request_errors(
 async def test_magic_link_polling_errors(
     hass: HomeAssistant,
     mock_api_client: AsyncMock,
+    no_poll_delay: None,
     poll_error: Exception,
     expected_error: str,
 ) -> None:
@@ -295,10 +298,57 @@ async def test_options_flow_updates_polling_intervals(
         {
             CONF_SCAN_INTERVAL: 5,
             CONF_DETAILS_SCAN_INTERVAL: 30,
+            CONF_MAX_POSITION_AGE: 90,
         },
     )
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert mock_config_entry.options == {
         CONF_SCAN_INTERVAL: 5,
         CONF_DETAILS_SCAN_INTERVAL: 30,
+        CONF_MAX_POSITION_AGE: 90,
     }
+
+
+@pytest.fixture
+def no_poll_delay() -> Generator[None]:
+    """Poll for Magic Link confirmation without waiting between attempts."""
+    with patch(
+        "custom_components.itsmydog.config_flow.MAGIC_LINK_POLL_INTERVAL_SECONDS", 0
+    ):
+        yield
+
+
+async def test_magic_link_survives_brief_outage(
+    hass: HomeAssistant,
+    mock_api_client: AsyncMock,
+    no_poll_delay: None,
+) -> None:
+    """Connection errors before and after confirmation do not waste the link."""
+    confirmed = mock_api_client.async_check_user_token.return_value
+    user = mock_api_client.async_get_user.return_value
+    mock_api_client.async_check_user_token.side_effect = [
+        ItsMyDogConnectionError("network"),
+        confirmed,
+    ]
+    mock_api_client.async_get_user.side_effect = [
+        ItsMyDogConnectionError("network"),
+        user,
+    ]
+
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_USER}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"next_step_id": "magic_link"}
+    )
+    with patch("custom_components.itsmydog.async_setup_entry", return_value=True):
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {CONF_EMAIL: TEST_EMAIL}
+        )
+        if result["type"] is FlowResultType.SHOW_PROGRESS:
+            await hass.async_block_till_done()
+            result = await hass.config_entries.flow.async_configure(result["flow_id"])
+        await hass.async_block_till_done()
+
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert mock_api_client.async_check_user_token.await_count == 2

@@ -83,9 +83,10 @@ async def _setup_integration(
     hass: HomeAssistant,
     mock_config_entry: MockConfigEntry,
     freezer: FrozenDateTimeFactory,
+    now: str = "2026-12-25T12:00:00+01:00",
 ) -> None:
     """Freeze time to synthetic fixture date and set up the config entry."""
-    freezer.move_to("2026-12-25T12:00:00+01:00")
+    freezer.move_to(now)
     mock_config_entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(mock_config_entry.entry_id)
     await hass.async_block_till_done()
@@ -201,7 +202,9 @@ async def test_binary_sensors_and_safe_zone_exit_transition(
     entity_registry: er.EntityRegistry,
 ) -> None:
     """Safe zone binary sensor reports ON inside fence and OFF when dog leaves."""
-    await _setup_integration(hass, mock_config_entry, freezer)
+    await _setup_integration(
+        hass, mock_config_entry, freezer, now="2026-12-25T10:20:00+01:00"
+    )
 
     charging_id = _require_entity_id(
         entity_registry, "binary_sensor", f"{TEST_SERIAL}_charging"

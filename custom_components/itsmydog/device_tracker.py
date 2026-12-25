@@ -62,6 +62,12 @@ class ItsMyDogTrackerEntity(
 
     @property
     @override
+    def available(self) -> bool:
+        """Keep the last location through failed polls until it is too old."""
+        return super().available or self.coordinator.position_is_current
+
+    @property
+    @override
     def latitude(self) -> float | None:
         """Return the latest latitude reported by the tracker."""
         pos = self.coordinator.data.latest_position

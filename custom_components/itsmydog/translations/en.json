@@ -68,11 +68,13 @@
         "description": "Configure how often Home Assistant polls the IT'S MY DOG cloud API. Shorter intervals detect zone changes faster but make more requests.",
         "data": {
           "scan_interval": "Status and position polling interval",
-          "details_scan_interval": "Details, activity, trips, and safe zones polling interval"
+          "details_scan_interval": "Details, activity, trips, and safe zones polling interval",
+          "max_position_age": "Maximum position age"
         },
         "data_description": {
           "scan_interval": "Fetches tracker status and incremental GPS positions (1–60 minutes; default 15).",
-          "details_scan_interval": "Fetches device metadata, safe zones, daily activity, movement goal, and walks (15–360 minutes; default 60)."
+          "details_scan_interval": "Fetches device metadata, safe zones, daily activity, movement goal, and walks (15–360 minutes; default 60).",
+          "max_position_age": "How long the last tracker contact may be in the past before safe zones become unknown (15–1440 minutes; default 60). At least two status polling intervals are always allowed."
         }
       }
     }
@@ -208,6 +210,12 @@
     },
     "action_failed": {
       "message": "The IT'S MY DOG tracker rejected the requested action."
+    }
+  },
+  "issues": {
+    "no_active_service": {
+      "title": "IT'S MY DOG tracker has no active service plan",
+      "description": "The tracker {name} has no active service plan, so Home Assistant cannot read its data. Renew the plan in the IT'S MY DOG app. Home Assistant checks regularly and adds the tracker automatically once the plan is active."
     }
   }
 }

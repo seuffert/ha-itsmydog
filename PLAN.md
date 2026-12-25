@@ -1,7 +1,7 @@
 # Project Plan: Home Assistant Integration for IT'S MY DOG (IoT Venture)
 
-**Status:** `0.1.0-alpha.3` (Early Development / Active Testing) — Standalone API Client, HA Marketplace Integration & Offline Tests Implemented  
-**Last Updated:** 2026-12-25
+**Status:** `0.1.0-alpha.4` (Early Development / Active Testing) — Standalone API Client, HA Marketplace Integration & Offline Tests Implemented  
+**Last Updated:** 2026-12-26
 
 ---
 
@@ -375,4 +375,10 @@ To respect IoT Venture's IP rate limits while supporting configurable intervals 
 - [x] GitHub CI & Marketplace validation passing (`CI`, `Validate with hassfest`, `Validate Marketplace` / `hacs/action` 10/10)
 - [x] Publish `0.1.0-alpha.2` GitHub pre-release (`https://github.com/seuffert/ha-itsmydog/releases/tag/0.1.0-alpha.2`)
 - [x] Add cumulative `Total walk distance` (`TOTAL_INCREASING` + `RestoreEntity`), diagnostic sensors (`Last status sync`, `Last details sync`, `GPS sending interval`), tracker/subscription metadata attributes, HA `diagnostics.py` (with PII redaction), and harden API timeout/`OSError` handling
+- [x] Harden error recovery (`0.1.0-alpha.4`): per-tracker `402` handling, setup retry after `429`, backoff floor, position expiry, Safe Zone boundary accuracy, Magic Link outage tolerance, diagnostics after failed setup, fence rename/delete
+- [ ] Keep partial details data when a single endpoint fails
+- [ ] Detect added/removed trackers without a reload
+- [ ] Keep tracker serial numbers out of log messages
+- [ ] Decide on a finite default live tracking duration, and on faster polling while live tracking is active
+- [ ] Pin development dependencies (lock file) and GitHub Actions versions
 - [ ] Soak testing in Home Assistant (Marketplace install with pre-releases enabled, zone entry/exit automations, write/control actions, long-term activity/walk statistics, reauth)

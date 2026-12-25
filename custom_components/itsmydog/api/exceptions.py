@@ -33,7 +33,13 @@ class ItsMyDogRateLimitError(ItsMyDogError):
         message: str = "Rate limit exceeded",
         *,
         retry_after: float | None = None,
+        local_cooldown: bool = False,
     ) -> None:
-        """Initialize the rate limit error with an optional retry delay in seconds."""
+        """Initialize the rate limit error.
+
+        ``local_cooldown`` is True when the client skipped the request because of
+        an earlier HTTP 429, so the API itself was not contacted.
+        """
         super().__init__(message)
         self.retry_after = retry_after
+        self.local_cooldown = local_cooldown

@@ -48,6 +48,12 @@ def _today_activity(data: ItsMyDogDetailsData) -> ActivityDay | None:
     return data.activity.for_day(dt_util.now().date())
 
 
+def _transmission_mode(data: ItsMyDogStatusData) -> str | None:
+    """Return the transmission mode, or None for modes added to the API later."""
+    mode = data.status.transmission_mode
+    return mode if mode in TransmissionMode else None
+
+
 def _activity_intensity_attrs(data: ItsMyDogDetailsData) -> dict[str, Any] | None:
     """Return baseline and scale attributes for the activity intensity sensor."""
     if data.activity is None:
@@ -124,7 +130,7 @@ STATUS_SENSORS: tuple[ItsMyDogStatusSensorEntityDescription, ...] = (
         translation_key="transmission_mode",
         device_class=SensorDeviceClass.ENUM,
         options=[mode.value for mode in TransmissionMode],
-        value_fn=lambda data: data.status.transmission_mode,
+        value_fn=_transmission_mode,
     ),
     ItsMyDogStatusSensorEntityDescription(
         key="live_tracking_ends_at",
@@ -533,6 +539,12 @@ class ItsMyDogLastSyncSensor[CoordinatorT: ItsMyDogBaseCoordinator[Any]](
         """Initialize the diagnostic sync timestamp sensor."""
         super().__init__(coordinator, device_coordinators, key)
         self._attr_translation_key = key
+
+    @property
+    @override
+    def available(self) -> bool:
+        """Stay available so sync problems remain visible while polls fail."""
+        return True
 
     @property
     @override

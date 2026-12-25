@@ -154,6 +154,7 @@ class ItsMyDogApiClient:
             raise ItsMyDogRateLimitError(
                 "Rate limit cooldown active",
                 retry_after=cooldown_remaining,
+                local_cooldown=True,
             )
 
         headers: dict[str, str] = {"Accept": "application/json"}

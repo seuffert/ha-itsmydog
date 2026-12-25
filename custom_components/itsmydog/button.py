@@ -46,6 +46,12 @@ class ItsMyDogRefreshButton(
             "refresh",
         )
 
+    @property
+    @override
+    def available(self) -> bool:
+        """Stay available so a refresh can be requested after a failed poll."""
+        return True
+
     @override
     async def async_press(self) -> None:
         """Refresh both fast status/position and slow details coordinators."""

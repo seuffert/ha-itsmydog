@@ -497,6 +497,18 @@ class Fence:
         """Return True if the given coordinates fall within this fence's radius."""
         return self.distance_to_m(latitude, longitude) <= self.radius
 
+    def contains_position(self, position: Position, *, previous: bool | None) -> bool:
+        """Return whether a fix is inside, keeping ``previous`` if accuracy is too low.
+
+        A fix whose error circle crosses the fence boundary is ambiguous, so it
+        does not change a known state.
+        """
+        distance = self.distance_to_m(position.latitude, position.longitude)
+        accuracy = position.h_pos_error or 0
+        if previous is not None and abs(distance - self.radius) < accuracy:
+            return previous
+        return distance <= self.radius
+
 
 @dataclass(frozen=True, slots=True)
 class MovementGoalLimits:

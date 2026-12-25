@@ -5,6 +5,7 @@ from typing import Any
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
+from .api import Fence
 from .const import DOMAIN, MANUFACTURER
 from .coordinator import ItsMyDogBaseCoordinator, ItsMyDogDeviceCoordinators
 
@@ -42,3 +43,11 @@ class ItsMyDogEntity[CoordinatorT: ItsMyDogBaseCoordinator[Any]](
             hw_version=device.generation,
             serial_number=serial,
         )
+
+    def _set_fence_name(self, fence: Fence) -> None:
+        """Use the fence's current name in the translated entity name."""
+        self._attr_translation_placeholders = {
+            "fence_name": fence.name or f"#{fence.id}"
+        }
+        # Home Assistant caches the name and does not track placeholder changes.
+        self.__dict__.pop("name", None)

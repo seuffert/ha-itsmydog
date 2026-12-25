@@ -6,8 +6,9 @@ import logging
 from typing import override
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant
+from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryAuthFailed
+from homeassistant.helpers.event import async_track_point_in_utc_time
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
@@ -27,6 +28,7 @@ from .api import (
     TripSummary,
 )
 from .const import (
+    DEFAULT_MAX_POSITION_AGE_MINUTES,
     DOMAIN,
     LIVE_TRACKING_DURATION_INDEFINITE,
     MAX_RATE_LIMIT_BACKOFF_SECONDS,
@@ -133,27 +135,33 @@ class ItsMyDogBaseCoordinator[DataT](DataUpdateCoordinator[DataT]):
                 translation_key="payment_required",
             ) from err
         except ItsMyDogRateLimitError as err:
-            self._rate_limit_backoff_count += 1
-            exponential = self._base_update_interval.total_seconds() * (
-                2**self._rate_limit_backoff_count
+            if not err.local_cooldown:
+                self._rate_limit_backoff_count += 1
+            base_seconds = self._base_update_interval.total_seconds()
+            backoff_seconds = min(
+                float(MAX_RATE_LIMIT_BACKOFF_SECONDS),
+                max(
+                    base_seconds * 2**self._rate_limit_backoff_count,
+                    err.retry_after or 0.0,
+                ),
             )
-            delay_seconds = min(float(MAX_RATE_LIMIT_BACKOFF_SECONDS), exponential)
-            if err.retry_after is not None:
-                delay_seconds = min(
-                    float(MAX_RATE_LIMIT_BACKOFF_SECONDS),
-                    max(delay_seconds, err.retry_after),
-                )
+            # The cap must never make polling faster than the configured interval.
+            delay_seconds = max(base_seconds, backoff_seconds)
             self.update_interval = timedelta(seconds=delay_seconds)
-            _LOGGER.warning(
-                "Rate limited by IT'S MY DOG API for %s (attempt %d); "
-                "backing off polling interval to %.0fs",
-                self.name,
-                self._rate_limit_backoff_count,
-                delay_seconds,
-            )
+            if not err.local_cooldown:
+                _LOGGER.warning(
+                    "Rate limited by IT'S MY DOG API for %s (attempt %d); "
+                    "backing off polling interval to %.0fs",
+                    self.name,
+                    self._rate_limit_backoff_count,
+                    delay_seconds,
+                )
             raise UpdateFailed(
                 translation_domain=DOMAIN,
                 translation_key="rate_limited",
+                # Before the first data, Home Assistant schedules the setup retry;
+                # afterwards update_interval already carries the backoff.
+                retry_after=err.retry_after if self.data is None else None,
             ) from err
         except ItsMyDogError as err:
             raise UpdateFailed(
@@ -173,6 +181,13 @@ class ItsMyDogBaseCoordinator[DataT](DataUpdateCoordinator[DataT]):
         self._last_sync_at = dt_util.utcnow()
         return data
 
+    @override
+    @callback
+    def _async_refresh_finished(self) -> None:
+        """Publish repeated failures, which the base class does not announce."""
+        if not self.last_update_success:
+            self.async_update_listeners()
+
 
 class ItsMyDogStatusCoordinator(ItsMyDogBaseCoordinator[ItsMyDogStatusData]):
     """Fast-poll coordinator fetching tracker status and incremental positions."""
@@ -184,6 +199,10 @@ class ItsMyDogStatusCoordinator(ItsMyDogBaseCoordinator[ItsMyDogStatusData]):
         client: ItsMyDogApiClient,
         serialnumber: str,
         update_interval: timedelta,
+        *,
+        max_position_age: timedelta = timedelta(
+            minutes=DEFAULT_MAX_POSITION_AGE_MINUTES
+        ),
     ) -> None:
         """Initialize the fast status & position coordinator."""
         super().__init__(
@@ -196,6 +215,61 @@ class ItsMyDogStatusCoordinator(ItsMyDogBaseCoordinator[ItsMyDogStatusData]):
         )
         self._last_received_at: str | None = None
         self._latest_position: Position | None = None
+        # Below two polls, a healthy tracker would expire between updates.
+        self._max_position_age = max(max_position_age, update_interval * 2)
+        self._unsub_position_expiry: CALLBACK_TYPE | None = None
+
+    @property
+    def _position_expires_at(self) -> datetime | None:
+        """Return when the position becomes too old, based on last tracker contact.
+
+        A resting tracker can check in without sending a new fix, so last_seen_at
+        counts as well as the time the fix was received.
+        """
+        if self.data is None or self.data.latest_position is None:
+            return None
+        last_contact = self.data.latest_position.received_at
+        if (last_seen_at := self.data.status.last_seen_at) is not None:
+            last_contact = max(last_contact, last_seen_at)
+        return last_contact + self._max_position_age
+
+    @property
+    def position_is_current(self) -> bool:
+        """Return True while the latest position is recent enough to rely on."""
+        expires_at = self._position_expires_at
+        return expires_at is not None and dt_util.utcnow() < expires_at
+
+    @callback
+    def _async_cancel_position_expiry(self) -> None:
+        """Cancel the pending position expiry callback."""
+        if self._unsub_position_expiry is not None:
+            self._unsub_position_expiry()
+            self._unsub_position_expiry = None
+
+    @callback
+    def _async_position_expired(self, _now: datetime) -> None:
+        """Update entities as soon as the position is too old."""
+        self._unsub_position_expiry = None
+        self.async_update_listeners()
+
+    @override
+    @callback
+    def _async_refresh_finished(self) -> None:
+        """Reschedule position expiry after every poll."""
+        self._async_cancel_position_expiry()
+        if self.position_is_current and not self._shutdown_requested:
+            expires_at = self._position_expires_at
+            assert expires_at is not None
+            self._unsub_position_expiry = async_track_point_in_utc_time(
+                self.hass, self._async_position_expired, expires_at
+            )
+        super()._async_refresh_finished()
+
+    @override
+    async def async_shutdown(self) -> None:
+        """Cancel the expiry callback along with scheduled polling."""
+        self._async_cancel_position_expiry()
+        await super().async_shutdown()
 
     @override
     async def _async_fetch_data(self) -> ItsMyDogStatusData:

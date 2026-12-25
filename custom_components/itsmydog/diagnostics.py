@@ -14,6 +14,7 @@ from .coordinator import (
     ItsMyDogBaseCoordinator,
     ItsMyDogConfigEntry,
     ItsMyDogDeviceCoordinators,
+    ItsMyDogRuntimeData,
 )
 
 TO_REDACT: frozenset[str] = frozenset(
@@ -115,12 +116,18 @@ async def async_get_config_entry_diagnostics(
     entry: ItsMyDogConfigEntry,
 ) -> dict[str, Any]:
     """Return diagnostics for an IT'S MY DOG config entry."""
-    runtime = entry.runtime_data
+    entry_info = {
+        "state": entry.state.value,
+        "error_reason": entry.error_reason_translation_key,
+        "data": async_redact_data(dict(entry.data), TO_REDACT),
+        "options": dict(entry.options),
+    }
+    # runtime_data only exists after a successful setup.
+    runtime: ItsMyDogRuntimeData | None = getattr(entry, "runtime_data", None)
+    if runtime is None:
+        return {"entry": entry_info}
     return {
-        "entry": {
-            "data": async_redact_data(dict(entry.data), TO_REDACT),
-            "options": dict(entry.options),
-        },
+        "entry": entry_info,
         "client": {
             "rate_limit_remaining_s": round(runtime.client.rate_limit_remaining, 1),
         },
@@ -138,7 +145,9 @@ async def async_get_device_diagnostics(
     device: DeviceEntry,
 ) -> dict[str, Any]:
     """Return diagnostics for a single IT'S MY DOG tracker device."""
-    runtime = entry.runtime_data
+    runtime: ItsMyDogRuntimeData | None = getattr(entry, "runtime_data", None)
+    if runtime is None:
+        return {"device": None}
     for domain, identifier in device.identifiers:
         if domain == DOMAIN and identifier in runtime.devices:
             return {

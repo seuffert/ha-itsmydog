@@ -12,7 +12,7 @@
 
 Home Assistant custom integration for **IT'S MY DOG** GPS pet trackers (operated by IoT Venture GmbH, including migrated Fressnapf GPS Trackers) using the IoT Venture Pet Tracker API v3.
 
-> **Alpha Release (`0.1.0-alpha.3`) — Early Development:** This integration is in early development and active testing. Entity names, unique IDs, configuration options, and behavior may change before `1.0.0`, and unexpected bugs may occur. Please back up your Home Assistant configuration before testing and report any issues you encounter.
+> **Alpha Release (`0.1.0-alpha.4`) — Early Development:** This integration is in early development and active testing. Entity names, unique IDs, configuration options, and behavior may change before `1.0.0`, and unexpected bugs may occur. Please back up your Home Assistant configuration before testing and report any issues you encounter.
 
 ## Features
 
@@ -49,7 +49,13 @@ Requires **Home Assistant 2026.12** or newer.
 1. Click the button above, or go to **Settings** → **Devices & services** → **Add integration** and search for **IT'S MY DOG**.
 2. Enter the email address registered with your IT'S MY DOG account (or choose the advanced API access token option).
 3. Click the Magic Link sent to your email — Home Assistant completes setup automatically while your mobile app remains logged in.
-4. Optionally adjust the fast/slow polling intervals under the integration's **Configure** options.
+4. Optionally adjust the fast/slow polling intervals and the maximum position age under the integration's **Configure** options.
+
+## Safe Zone Behavior
+
+- A Safe Zone becomes `unknown` when the tracker has not been in contact for longer than the **maximum position age** (default 60 minutes, and never less than two status polling intervals). If Home Assistant cannot reach the service for that long, it becomes `unavailable`.
+- A GPS fix too inaccurate to tell which side of the boundary the dog is on does not change the state.
+- For leave/enter automations, trigger on `on` → `off` or `off` → `on` explicitly, so that `unknown` and `unavailable` do not trigger them.
 
 ## Polling & Privacy Notes
 

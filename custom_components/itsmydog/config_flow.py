@@ -38,15 +38,20 @@ from .api import (
 )
 from .const import (
     CONF_DETAILS_SCAN_INTERVAL,
+    CONF_MAX_POSITION_AGE,
     CONF_USER_ID,
     DEFAULT_DETAILS_SCAN_INTERVAL_MINUTES,
+    DEFAULT_MAX_POSITION_AGE_MINUTES,
     DEFAULT_SCAN_INTERVAL_MINUTES,
     DOMAIN,
+    MAGIC_LINK_MAX_CONNECTION_ERRORS,
     MAGIC_LINK_POLL_INTERVAL_SECONDS,
     MAGIC_LINK_TIMEOUT_SECONDS,
     MAX_DETAILS_SCAN_INTERVAL_MINUTES,
+    MAX_MAX_POSITION_AGE_MINUTES,
     MAX_SCAN_INTERVAL_MINUTES,
     MIN_DETAILS_SCAN_INTERVAL_MINUTES,
+    MIN_MAX_POSITION_AGE_MINUTES,
     MIN_SCAN_INTERVAL_MINUTES,
 )
 from .coordinator import ItsMyDogConfigEntry
@@ -109,18 +114,26 @@ class ItsMyDogConfigFlow(ConfigFlow, domain=DOMAIN):
         """Poll check_user_token until the Magic Link is confirmed, then fetch user."""
         assert self._polling_token is not None
         client = self._get_client()
+        access_token: str | None = None
+        connection_errors = 0
 
         async with asyncio.timeout(MAGIC_LINK_TIMEOUT_SECONDS):
             while True:
-                check = await client.async_check_user_token(self._polling_token)
-                if check.token_valid and check.access_token:
-                    access_token = check.access_token
-                    break
+                try:
+                    if access_token is None:
+                        check = await client.async_check_user_token(self._polling_token)
+                        if check.token_valid and check.access_token:
+                            access_token = check.access_token
+                            client.set_access_token(access_token)
+                    if access_token is not None:
+                        return access_token, await client.async_get_user()
+                    connection_errors = 0
+                except ItsMyDogConnectionError:
+                    # A brief outage must not waste the emailed link.
+                    connection_errors += 1
+                    if connection_errors >= MAGIC_LINK_MAX_CONNECTION_ERRORS:
+                        raise
                 await asyncio.sleep(MAGIC_LINK_POLL_INTERVAL_SECONDS)
-
-        client.set_access_token(access_token)
-        user = await client.async_get_user()
-        return access_token, user
 
     async def _async_finalize_account(
         self,
@@ -337,6 +350,7 @@ class ItsMyDogOptionsFlow(OptionsFlowWithReload):
                     CONF_DETAILS_SCAN_INTERVAL: int(
                         user_input[CONF_DETAILS_SCAN_INTERVAL]
                     ),
+                    CONF_MAX_POSITION_AGE: int(user_input[CONF_MAX_POSITION_AGE]),
                 }
             )
 
@@ -345,6 +359,10 @@ class ItsMyDogOptionsFlow(OptionsFlowWithReload):
         )
         current_slow = self.config_entry.options.get(
             CONF_DETAILS_SCAN_INTERVAL, DEFAULT_DETAILS_SCAN_INTERVAL_MINUTES
+        )
+
+        current_max_age = self.config_entry.options.get(
+            CONF_MAX_POSITION_AGE, DEFAULT_MAX_POSITION_AGE_MINUTES
         )
 
         schema = probatio.Schema(
@@ -368,6 +386,18 @@ class ItsMyDogOptionsFlow(OptionsFlowWithReload):
                     NumberSelectorConfig(
                         min=MIN_DETAILS_SCAN_INTERVAL_MINUTES,
                         max=MAX_DETAILS_SCAN_INTERVAL_MINUTES,
+                        step=5,
+                        unit_of_measurement="min",
+                        mode=NumberSelectorMode.BOX,
+                    )
+                ),
+                probatio.Required(
+                    CONF_MAX_POSITION_AGE,
+                    default=current_max_age,
+                ): NumberSelector(
+                    NumberSelectorConfig(
+                        min=MIN_MAX_POSITION_AGE_MINUTES,
+                        max=MAX_MAX_POSITION_AGE_MINUTES,
                         step=5,
                         unit_of_measurement="min",
                         mode=NumberSelectorMode.BOX,

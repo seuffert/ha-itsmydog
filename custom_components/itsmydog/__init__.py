@@ -1,23 +1,41 @@
 """The IT'S MY DOG integration for Home Assistant."""
 
-from datetime import timedelta
+from datetime import datetime, timedelta
+from functools import partial
 import logging
+import re
+from typing import Any
 
 from homeassistant.const import CONF_ACCESS_TOKEN, CONF_SCAN_INTERVAL
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
-from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers import (
+    config_validation as cv,
+    entity_registry as er,
+    issue_registry as ir,
+)
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.event import async_track_time_interval
 
-from .api import ItsMyDogApiClient, ItsMyDogAuthError, ItsMyDogError
+from .api import (
+    DeviceSummary,
+    ItsMyDogApiClient,
+    ItsMyDogAuthError,
+    ItsMyDogError,
+    ItsMyDogPaymentRequiredError,
+    ItsMyDogRateLimitError,
+)
 from .const import (
     CONF_DETAILS_SCAN_INTERVAL,
+    CONF_MAX_POSITION_AGE,
     DEFAULT_DETAILS_SCAN_INTERVAL_MINUTES,
+    DEFAULT_MAX_POSITION_AGE_MINUTES,
     DEFAULT_SCAN_INTERVAL_MINUTES,
     DOMAIN,
     PLATFORMS,
 )
 from .coordinator import (
+    ItsMyDogBaseCoordinator,
     ItsMyDogConfigEntry,
     ItsMyDogDetailsCoordinator,
     ItsMyDogDeviceCoordinators,
@@ -28,6 +46,67 @@ from .coordinator import (
 _LOGGER = logging.getLogger(__name__)
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+
+
+@callback
+def _async_remove_deleted_fences(
+    hass: HomeAssistant,
+    entry: ItsMyDogConfigEntry,
+    device_coordinators: ItsMyDogDeviceCoordinators,
+) -> None:
+    """Remove entities of Safe Zones that no longer exist in the account."""
+    fence_ids = {fence.id for fence in device_coordinators.details.data.fences}
+    pattern = re.compile(
+        rf"{re.escape(device_coordinators.serialnumber)}_safe_zone_(\d+)(_notifications)?"
+    )
+    registry = er.async_get(hass)
+    for entity in er.async_entries_for_config_entry(registry, entry.entry_id):
+        match = pattern.fullmatch(entity.unique_id)
+        if match is not None and int(match[1]) not in fence_ids:
+            registry.async_remove(entity.entity_id)
+
+
+@callback
+def _async_watch_inactive_tracker(
+    hass: HomeAssistant,
+    entry: ItsMyDogConfigEntry,
+    client: ItsMyDogApiClient,
+    summary: DeviceSummary,
+    interval: timedelta,
+) -> None:
+    """Report a tracker without a service plan and reload once it is active again."""
+    issue_id = f"no_active_service_{summary.serialnumber}"
+    ir.async_create_issue(
+        hass,
+        DOMAIN,
+        issue_id,
+        is_fixable=False,
+        severity=ir.IssueSeverity.WARNING,
+        translation_key="no_active_service",
+        translation_placeholders={"name": summary.name},
+    )
+
+    async def _async_check(_now: datetime) -> None:
+        try:
+            await client.async_get_status(summary.serialnumber)
+        except ItsMyDogAuthError:
+            entry.async_start_reauth(hass)
+            return
+        except ItsMyDogError as err:
+            _LOGGER.debug("Tracker is still inactive: %s", type(err).__name__)
+            return
+        hass.config_entries.async_schedule_reload(entry.entry_id)
+
+    entry.async_on_unload(async_track_time_interval(hass, _async_check, interval))
+    entry.async_on_unload(lambda: ir.async_delete_issue(hass, DOMAIN, issue_id))
+
+
+def _has_no_active_service(coordinator: ItsMyDogBaseCoordinator[Any]) -> bool:
+    """Return True if the coordinator's last poll failed with HTTP 402."""
+    error = coordinator.last_exception
+    return error is not None and isinstance(
+        error.__cause__, ItsMyDogPaymentRequiredError
+    )
 
 
 async def async_setup_entry(
@@ -48,6 +127,12 @@ async def async_setup_entry(
             translation_domain=DOMAIN,
             translation_key="invalid_auth",
         ) from err
+    except ItsMyDogRateLimitError as err:
+        raise ConfigEntryNotReady(
+            translation_domain=DOMAIN,
+            translation_key="rate_limited",
+            retry_after=err.retry_after,
+        ) from err
     except ItsMyDogError as err:
         raise ConfigEntryNotReady(
             translation_domain=DOMAIN,
@@ -60,6 +145,11 @@ async def async_setup_entry(
     slow_interval = timedelta(
         minutes=entry.options.get(
             CONF_DETAILS_SCAN_INTERVAL, DEFAULT_DETAILS_SCAN_INTERVAL_MINUTES
+        )
+    )
+    max_position_age = timedelta(
+        minutes=entry.options.get(
+            CONF_MAX_POSITION_AGE, DEFAULT_MAX_POSITION_AGE_MINUTES
         )
     )
 
@@ -79,10 +169,22 @@ async def async_setup_entry(
             client,
             serial,
             update_interval=fast_interval,
+            max_position_age=max_position_age,
         )
         # Load details first so device metadata and capabilities are ready for platforms.
-        await details_coordinator.async_config_entry_first_refresh()
-        await status_coordinator.async_config_entry_first_refresh()
+        try:
+            await details_coordinator.async_config_entry_first_refresh()
+            await status_coordinator.async_config_entry_first_refresh()
+        except ConfigEntryNotReady:
+            if not (
+                _has_no_active_service(details_coordinator)
+                or _has_no_active_service(status_coordinator)
+            ):
+                raise
+            # One expired plan must not block the other trackers.
+            _LOGGER.warning("Skipping a tracker without an active service plan")
+            _async_watch_inactive_tracker(hass, entry, client, summary, slow_interval)
+            continue
 
         device_coordinators = ItsMyDogDeviceCoordinators(
             serialnumber=serial,
@@ -91,6 +193,14 @@ async def async_setup_entry(
         )
         device_coordinators.initialize_default_duration()
         devices[serial] = device_coordinators
+
+        remove_deleted_fences = partial(
+            _async_remove_deleted_fences, hass, entry, device_coordinators
+        )
+        remove_deleted_fences()
+        entry.async_on_unload(
+            details_coordinator.async_add_listener(remove_deleted_fences)
+        )
 
     entry.runtime_data = ItsMyDogRuntimeData(
         client=client,

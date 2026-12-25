@@ -93,6 +93,9 @@ async def async_setup_entry(
             tracked_ids: set[int] = fence_ids,
         ) -> None:
             new_entities: list[SwitchEntity] = []
+            tracked_ids.intersection_update(
+                fence.id for fence in dev_coords.details.data.fences
+            )
             for fence in dev_coords.details.data.fences:
                 if fence.id not in tracked_ids:
                     tracked_ids.add(fence.id)
@@ -283,9 +286,7 @@ class ItsMyDogFenceNotificationsSwitch(
             f"safe_zone_{fence.id}_notifications",
         )
         self._fence_id = fence.id
-        self._attr_translation_placeholders = {
-            "fence_name": fence.name or f"#{fence.id}"
-        }
+        self._set_fence_name(fence)
 
     def _get_fence(self) -> Fence | None:
         """Look up the latest definition for this fence ID."""
@@ -300,9 +301,7 @@ class ItsMyDogFenceNotificationsSwitch(
         """Keep fence name placeholder updated when details refresh."""
         fence = self._get_fence()
         if fence is not None:
-            self._attr_translation_placeholders = {
-                "fence_name": fence.name or f"#{fence.id}"
-            }
+            self._set_fence_name(fence)
         super()._handle_coordinator_update()
 
     @property
