@@ -127,7 +127,7 @@ One primary automation goal is **triggering HA automations when the dog leaves o
 
 - [x] Complete Phase 1 live read-only API tests (auth, multi-session behavior, real payloads, units, and rate limits verified).
 - [x] Confirm IT'S MY DOG account authenticates via **email Magic Link** (`Pet Tracker API V3`, `app_brand: "its_my_dog"`).
-- [ ] Initialize git repository (`https://github.com/seuffert/ha-itsmydog`), MIT `LICENSE`, `AGENTS.md`, Python dev/test setup (`ruff`, `pytest`), and `hacs.json`.
+- [x] Initialize git repository (`https://github.com/seuffert/ha-itsmydog`), MIT `LICENSE`, `AGENTS.md`, Python dev/test setup (`ruff`, `pytest`), and `hacs.json`.
 
 ---
 
@@ -379,6 +379,11 @@ To respect IoT Venture's IP rate limits while supporting configurable intervals 
 - [x] Keep partial details data when a single endpoint fails
 - [x] Detect added/removed trackers via **Refresh Now** or a reload only (deliberately not during regular polling)
 - [x] Keep tracker serial numbers out of log messages
+- [ ] **Safe Zones become `unknown` while the dog rests (next, `0.1.0-alpha.6`):** a resting tracker was `Connected` but last seen 6 hours ago, far beyond the 60-minute default of **Maximum position age**. An `on` → `off` automation then misses the dog leaving (`unknown` → `off`). Proposal: keep the state while the API reports the tracker as online, and apply the age limit only when it is offline or the API is unreachable. Workaround: raise the option to about 720 minutes. Update "Safe Zone Behavior" in `README.md` with the fix
+- [ ] Flashlight switch is unavailable whenever `led_activatable` is `false`, even if the light is on, so it cannot be turned off from Home Assistant. Check on real hardware whether both can occur together
+- [ ] Show the inactive service plan repair issue also when a plan expires while the integration is running (currently only checked during setup)
 - [ ] Decide on a finite default live tracking duration, and on faster polling while live tracking is active
 - [ ] Pin development dependencies (lock file) and GitHub Actions versions
+- [ ] Run `Validate Marketplace` and `hassfest` only once per release (pushing `main` and a tag together starts both twice; one run failed on a temporary `hacs.json` download error)
+- [ ] Retake the Sensors screenshot once Safe Zones show a real state, and add a map screenshot with a made-up location
 - [ ] Soak testing in Home Assistant (Marketplace install with pre-releases enabled, zone entry/exit automations, write/control actions, long-term activity/walk statistics, reauth)
