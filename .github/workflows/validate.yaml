@@ -23,9 +23,19 @@ jobs:
         with:
           category: integration
 
-      - name: Wait before retrying
+      # The validator hides why a download failed, so log the server's response.
+      - name: Show hacs.json download response
         if: steps.first_try.outcome == 'failure'
-        run: sleep 30
+        env:
+          BASE_URL: https://raw.githubusercontent.com/${{ github.repository }}/${{ github.ref }}
+        run: |
+          for file in hacs.json README.md; do
+            echo "== $file"
+            curl -sS -D - -o /tmp/body -w 'status %{http_code}, %{size_download} bytes, server %{remote_ip}\n' "$BASE_URL/$file" || true
+            head -c 300 /tmp/body || true
+            echo
+          done
+          sleep 30
 
       - name: Marketplace validation (retry)
         if: steps.first_try.outcome == 'failure'
