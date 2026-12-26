@@ -100,8 +100,14 @@ Target Runtime: **Home Assistant 2026.12+** (Python **3.14+**)
 
 **Always run builds, linting, type checking, and tests inside Docker** via `Dockerfile.dev` and `compose.yaml` (never install Python toolchains on the host) for full reproducibility and pinned Python 3.14 / Home Assistant 2026.12+ dependencies.
 
-Build/rebuild the dev container (whenever `pyproject.toml` or `Dockerfile.dev` changes):
+Build/rebuild the dev container (whenever `pyproject.toml`, `uv.lock`, or `Dockerfile.dev` changes):
 - `docker compose build dev`
+
+Exact dependency versions are locked in `uv.lock`, which CI and the dev container both use:
+- Refresh it after any `pyproject.toml` dependency **or version** change (including release bumps), otherwise CI fails: `docker compose run --rm dev uv lock`
+- Update all dependencies to their latest allowed versions: `docker compose run --rm dev uv lock --upgrade`, then rebuild and run all checks.
+- Dependabot (`.github/dependabot.yml`) opens monthly update pull requests: Home Assistant test packages, other dev tools, and GitHub Actions separately. Review them before merging; never auto-merge.
+- `habluetooth` is excluded from Dependabot because it must match the version Home Assistant pins. When raising `pytest-homeassistant`, set it to the version in Home Assistant's `package_constraints.txt` and refresh `uv.lock`.
 
 All tool configuration lives in `pyproject.toml`, aligned with Home Assistant Core 2026.12+:
 

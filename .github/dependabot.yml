@@ -1,0 +1,30 @@
+version: 2
+updates:
+  - package-ecosystem: uv
+    directory: /
+    schedule:
+      interval: monthly
+    ignore:
+      # Must match the version pinned by Home Assistant, not the latest one.
+      - dependency-name: habluetooth
+    groups:
+      # Kept separate: a failure here can mean a new Home Assistant version breaks us.
+      home-assistant:
+        patterns:
+          - pytest-homeassistant
+          - homeassistant
+      dev-tools:
+        patterns:
+          - "*"
+        exclude-patterns:
+          - pytest-homeassistant
+          - homeassistant
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns:
+          - "*"

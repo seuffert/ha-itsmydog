@@ -22,5 +22,5 @@ RUN apt-get update \
 
 WORKDIR /workspace
 
-COPY pyproject.toml ./
-RUN uv sync --group dev --no-install-project
+COPY pyproject.toml uv.lock ./
+RUN uv sync --locked --group dev --no-install-project

@@ -12,6 +12,9 @@ permissions:
 jobs:
   lint-typecheck-test:
     runs-on: ubuntu-latest
+    env:
+      # Fail if uv.lock does not match pyproject.toml instead of updating it.
+      UV_LOCKED: "1"
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
