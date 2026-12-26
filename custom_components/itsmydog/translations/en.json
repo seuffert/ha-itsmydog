@@ -74,7 +74,7 @@
         "data_description": {
           "scan_interval": "Fetches tracker status and incremental GPS positions (1–60 minutes; default 15).",
           "details_scan_interval": "Fetches device metadata, safe zones, daily activity, movement goal, and walks (15–360 minutes; default 60).",
-          "max_position_age": "How long the last tracker contact may be in the past before safe zones become unknown (15–1440 minutes; default 60). At least two status polling intervals are always allowed."
+          "max_position_age": "How long safe zones keep their last state once the tracker is offline or the service cannot be reached (15–1440 minutes; default 60). A resting tracker that is still connected is not affected. At least two status polling intervals are always allowed."
         }
       }
     }

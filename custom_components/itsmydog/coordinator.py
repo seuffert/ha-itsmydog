@@ -29,6 +29,7 @@ from .api import (
     TripSummary,
 )
 from .const import (
+    DEFAULT_LIVE_TRACKING_DURATION_MINUTES,
     DEFAULT_MAX_POSITION_AGE_MINUTES,
     DOMAIN,
     LIVE_TRACKING_DURATION_INDEFINITE,
@@ -222,22 +223,26 @@ class ItsMyDogStatusCoordinator(ItsMyDogBaseCoordinator[ItsMyDogStatusData]):
         )
         self._last_received_at: str | None = None
         self._latest_position: Position | None = None
+        self._last_online_at: datetime | None = None
         # Below two polls, a healthy tracker would expire between updates.
         self._max_position_age = max(max_position_age, update_interval * 2)
         self._unsub_position_expiry: CALLBACK_TYPE | None = None
 
     @property
     def _position_expires_at(self) -> datetime | None:
-        """Return when the position becomes too old, based on last tracker contact.
+        """Return when the position becomes too old to rely on.
 
-        A resting tracker can check in without sending a new fix, so last_seen_at
-        counts as well as the time the fix was received.
+        A resting tracker can be silent for hours while the API still reports it
+        as online. Each such poll confirms the position, so the age limit only
+        runs while the tracker is offline or the API is unreachable.
         """
         if self.data is None or self.data.latest_position is None:
             return None
         last_contact = self.data.latest_position.received_at
         if (last_seen_at := self.data.status.last_seen_at) is not None:
             last_contact = max(last_contact, last_seen_at)
+        if self._last_online_at is not None:
+            last_contact = max(last_contact, self._last_online_at)
         return last_contact + self._max_position_age
 
     @property
@@ -289,6 +294,8 @@ class ItsMyDogStatusCoordinator(ItsMyDogBaseCoordinator[ItsMyDogStatusData]):
         if positions:
             self._latest_position = positions[0]
             self._last_received_at = positions[0].received_at_raw
+        if not status.offline:
+            self._last_online_at = dt_util.utcnow()
 
         return ItsMyDogStatusData(
             status=status,
@@ -441,10 +448,16 @@ class ItsMyDogDeviceCoordinators:
         return options
 
     def initialize_default_duration(self) -> None:
-        """Select the first advertised duration option if available."""
+        """Prefer 60 minutes, then any limited duration, to protect the battery."""
         options = self.get_live_tracking_duration_options()
-        if options and self.live_tracking_duration_option not in options:
-            self.live_tracking_duration_option = options[0]
+        limited = [
+            option for option in options if option != LIVE_TRACKING_DURATION_INDEFINITE
+        ]
+        default = format_duration_option(DEFAULT_LIVE_TRACKING_DURATION_MINUTES)
+        if default in limited:
+            self.live_tracking_duration_option = default
+        elif limited:
+            self.live_tracking_duration_option = limited[0]
 
 
 @dataclass(slots=True)

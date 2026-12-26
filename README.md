@@ -12,7 +12,7 @@
 
 Home Assistant custom integration for **IT'S MY DOG** GPS pet trackers (operated by IoT Venture GmbH, including migrated Fressnapf GPS Trackers) using the IoT Venture Pet Tracker API v3.
 
-> **Alpha Release (`0.1.0-alpha.5`) — Early Development:** This integration is in early development and active testing. Entity names, unique IDs, configuration options, and behavior may change before `1.0.0`, and unexpected bugs may occur. Please back up your Home Assistant configuration before testing and report any issues you encounter.
+> **Alpha Release (`0.1.0-alpha.6`) — Early Development:** This integration is in early development and active testing. Entity names, unique IDs, configuration options, and behavior may change before `1.0.0`, and unexpected bugs may occur. Please back up your Home Assistant configuration before testing and report any issues you encounter.
 
 ## Features
 
@@ -67,7 +67,8 @@ Requires **Home Assistant 2026.12** or newer.
 
 ## Safe Zone Behavior
 
-- A Safe Zone becomes `unknown` when the tracker has not been in contact for longer than the **maximum position age** (default 60 minutes, and never less than two status polling intervals). If Home Assistant cannot reach the service for that long, it becomes `unavailable`.
+- A Safe Zone keeps its state while the service reports the tracker as connected, even if a resting tracker sends nothing for hours.
+- Once the tracker is offline for longer than the **maximum position age** (default 60 minutes, and never less than two status polling intervals), the Safe Zone becomes `unknown`. If Home Assistant cannot reach the service for that long, it becomes `unavailable`.
 - A GPS fix too inaccurate to tell which side of the boundary the dog is on does not change the state.
 - For leave/enter automations, trigger on `on` → `off` or `off` → `on` explicitly, so that `unknown` and `unavailable` do not trigger them.
 

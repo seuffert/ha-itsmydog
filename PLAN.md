@@ -1,6 +1,6 @@
 # Project Plan: Home Assistant Integration for IT'S MY DOG (IoT Venture)
 
-**Status:** `0.1.0-alpha.5` (Early Development / Active Testing) — Standalone API Client, HA Marketplace Integration & Offline Tests Implemented  
+**Status:** `0.1.0-alpha.6` (Early Development / Active Testing) — Standalone API Client, HA Marketplace Integration & Offline Tests Implemented  
 **Last Updated:** 2026-12-26
 
 ---
@@ -355,7 +355,8 @@ To respect IoT Venture's IP rate limits while supporting configurable intervals 
 - [x] Test all read-only endpoints: `/user`, `/devices`, `/devices/{sn}`, `/status`, `/positions`, `/activity_days`, `/movement_goal`, `/fences`, `/trips`
 - [x] Document sanitized real response structures, units, quirks, and rate limits in `PLAN.md`
 - [x] Confirm mobile app stays logged in (multi-session verified!)
-- [ ] Optional: test write/control endpoints (`live_tracking`, `energy_saving`, `flashlight`, `movement_goal`, `fences/.../notification_setting`)
+- [x] Test `live_tracking` and `flashlight` controls on a real tracker (on and off)
+- [ ] Test the remaining write/control endpoints (`energy_saving`, `movement_goal`, `fences/.../notification_setting`)
 
 ### Phase 2: Architecture & Design
 - [x] Draft modular API client layout, two-tier rate-limit-friendly polling + `429` exponential backoff design, and full entity map in `PLAN.md`
@@ -379,10 +380,11 @@ To respect IoT Venture's IP rate limits while supporting configurable intervals 
 - [x] Keep partial details data when a single endpoint fails
 - [x] Detect added/removed trackers via **Refresh Now** or a reload only (deliberately not during regular polling)
 - [x] Keep tracker serial numbers out of log messages
-- [ ] **Safe Zones become `unknown` while the dog rests (next, `0.1.0-alpha.6`):** a resting tracker was `Connected` but last seen 6 hours ago, far beyond the 60-minute default of **Maximum position age**. An `on` → `off` automation then misses the dog leaving (`unknown` → `off`). Proposal: keep the state while the API reports the tracker as online, and apply the age limit only when it is offline or the API is unreachable. Workaround: raise the option to about 720 minutes. Update "Safe Zone Behavior" in `README.md` with the fix
+- [x] Keep Safe Zone state while a resting tracker is still reported as online (it can be silent for 6+ hours); **Maximum position age** only applies when it is offline or the API is unreachable
+- [x] Default live tracking duration of 60 minutes
 - [ ] Flashlight switch is unavailable whenever `led_activatable` is `false`, even if the light is on, so it cannot be turned off from Home Assistant. Check on real hardware whether both can occur together
 - [ ] Show the inactive service plan repair issue also when a plan expires while the integration is running (currently only checked during setup)
-- [ ] Decide on a finite default live tracking duration, and on faster polling while live tracking is active
+- [ ] Decide on faster polling while live tracking is active
 - [ ] Pin development dependencies (lock file) and GitHub Actions versions
 - [ ] Run `Validate Marketplace` and `hassfest` only once per release (pushing `main` and a tag together starts both twice; one run failed on a temporary `hacs.json` download error)
 - [ ] Retake the Sensors screenshot once Safe Zones show a real state, and add a map screenshot with a made-up location

@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.0-alpha.6] - 2026-12-26
+
+### Changed
+- Live tracking now defaults to 60 minutes instead of "until turned off", to protect the battery. Existing installations keep their current setting, including the old default; change it with **Live tracking duration**.
+
+### Fixed
+- Safe Zones no longer become `unknown` while a resting tracker is still connected. **Maximum position age** now only applies once the tracker is offline or the service cannot be reached.
+
 ## [0.1.0-alpha.5] - 2026-12-26
 
 ### Added
@@ -71,7 +79,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Removed
 - Deprecated `battery_level` property override on `ItsMyDogTrackerEntity` (battery is provided by the dedicated `Battery` sensor entity).
 
-[Unreleased]: https://github.com/seuffert/ha-itsmydog/compare/0.1.0-alpha.5...HEAD
+[Unreleased]: https://github.com/seuffert/ha-itsmydog/compare/0.1.0-alpha.6...HEAD
+[0.1.0-alpha.6]: https://github.com/seuffert/ha-itsmydog/compare/0.1.0-alpha.5...0.1.0-alpha.6
 [0.1.0-alpha.5]: https://github.com/seuffert/ha-itsmydog/compare/0.1.0-alpha.4...0.1.0-alpha.5
 [0.1.0-alpha.4]: https://github.com/seuffert/ha-itsmydog/compare/0.1.0-alpha.3...0.1.0-alpha.4
 [0.1.0-alpha.3]: https://github.com/seuffert/ha-itsmydog/compare/0.1.0-alpha.2...0.1.0-alpha.3

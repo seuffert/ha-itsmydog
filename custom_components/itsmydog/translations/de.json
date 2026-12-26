@@ -74,7 +74,7 @@
         "data_description": {
           "scan_interval": "Ruft Tracker-Status und neue GPS-Positionen ab (1–60 Minuten; Standard 15).",
           "details_scan_interval": "Ruft Gerätedaten, Sicherheitszonen, Tagesaktivität, Bewegungsziel und Spaziergänge ab (15–360 Minuten; Standard 60).",
-          "max_position_age": "Wie lange der letzte Kontakt zum Tracker zurückliegen darf, bevor Sicherheitszonen unbekannt werden (15–1440 Minuten; Standard 60). Mindestens zwei Status-Abrufintervalle sind immer erlaubt."
+          "max_position_age": "Wie lange Sicherheitszonen ihren letzten Zustand behalten, wenn der Tracker offline oder der Dienst nicht erreichbar ist (15–1440 Minuten; Standard 60). Ein ruhender Tracker, der noch verbunden ist, ist nicht betroffen. Mindestens zwei Status-Abrufintervalle sind immer erlaubt."
         }
       }
     }

@@ -22,6 +22,7 @@ from custom_components.itsmydog.coordinator import (
 )
 from custom_components.itsmydog.diagnostics import async_get_config_entry_diagnostics
 from homeassistant.components.button import DOMAIN as BUTTON_DOMAIN, SERVICE_PRESS
+from homeassistant.components.switch import DOMAIN as SWITCH_DOMAIN, SERVICE_TURN_ON
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import (
     ATTR_ENTITY_ID,
@@ -183,7 +184,7 @@ async def test_failed_polls_keep_recent_location_until_it_expires(
     assert location.state != STATE_UNAVAILABLE
     assert _state(hass, Platform.BINARY_SENSOR, "safe_zone_42").state == STATE_ON
 
-    freezer.move_to("2026-12-25T11:16:00+01:00")
+    freezer.move_to("2026-12-25T11:21:00+01:00")
     async_fire_time_changed(hass)
     await hass.async_block_till_done()
     location = _state(hass, Platform.DEVICE_TRACKER, "location")
@@ -192,31 +193,82 @@ async def test_failed_polls_keep_recent_location_until_it_expires(
     assert safe_zone.state == STATE_UNAVAILABLE
 
 
-async def test_safe_zone_unknown_when_tracker_goes_silent(
+async def test_safe_zone_survives_rest_and_expires_only_when_offline(
     hass: HomeAssistant,
     mock_api_client: AsyncMock,
     mock_config_entry: MockConfigEntry,
     freezer: FrozenDateTimeFactory,
 ) -> None:
-    """Successful polls keep a resting tracker current, but not a silent one."""
+    """Hours of rest keep the state; the age limit starts once the tracker is offline."""
     device = await _setup(hass, mock_config_entry)
-    status = mock_api_client.async_get_status.return_value
+    online = mock_api_client.async_get_status.return_value
     mock_api_client.async_get_positions.return_value = []
 
-    freezer.move_to("2026-12-25T11:10:00+01:00")
-    mock_api_client.async_get_status.return_value = replace(
-        status, last_seen_at=status.last_seen_at + timedelta(minutes=50)
-    )
-    await device.status.async_refresh()
-    freezer.move_to("2026-12-25T11:50:00+01:00")
-    await device.status.async_refresh()
-    await hass.async_block_till_done()
-    assert _state(hass, Platform.BINARY_SENSOR, "safe_zone_42").state == STATE_ON
+    async def _safe_zone_at(time: str) -> str:
+        freezer.move_to(f"2026-12-25T{time}:00+01:00")
+        await device.status.async_refresh()
+        await hass.async_block_till_done()
+        return _state(hass, Platform.BINARY_SENSOR, "safe_zone_42").state
 
-    freezer.move_to("2026-12-25T12:06:00+01:00")
-    await device.status.async_refresh()
-    await hass.async_block_till_done()
+    # Connected, but last seen six hours ago.
+    assert await _safe_zone_at("16:15") == STATE_ON
+
+    mock_api_client.async_get_status.return_value = replace(online, offline=True)
+    assert await _safe_zone_at("16:30") == STATE_ON
+    assert await _safe_zone_at("17:14") == STATE_ON
+    assert await _safe_zone_at("17:16") == STATE_UNKNOWN
+
+    mock_api_client.async_get_status.return_value = online
+    assert await _safe_zone_at("17:30") == STATE_ON
+
+
+async def test_safe_zone_unknown_when_starting_with_offline_tracker(
+    hass: HomeAssistant,
+    mock_api_client: AsyncMock,
+    mock_config_entry: MockConfigEntry,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """After a restart, an old position of an offline tracker is not trusted."""
+    mock_api_client.async_get_status.return_value = replace(
+        mock_api_client.async_get_status.return_value, offline=True
+    )
+    freezer.move_to("2026-12-25T16:15:00+01:00")
+    await _setup(hass, mock_config_entry)
     assert _state(hass, Platform.BINARY_SENSOR, "safe_zone_42").state == STATE_UNKNOWN
+
+
+@pytest.mark.parametrize(
+    ("durations", "expected"),
+    [
+        ((None, 120, 60), 60),
+        ((None, 120, 240), 120),
+        ((10,), 10),
+        ((None,), None),
+        ((), None),
+    ],
+)
+async def test_default_live_tracking_duration(
+    hass: HomeAssistant,
+    mock_api_client: AsyncMock,
+    mock_config_entry: MockConfigEntry,
+    durations: tuple[int | None, ...],
+    expected: int | None,
+) -> None:
+    """Live tracking defaults to 60 minutes, or another limited duration if offered."""
+    mock_api_client.async_get_device.return_value = replace(
+        mock_api_client.async_get_device.return_value,
+        live_tracking_durations=durations,
+    )
+    await _setup(hass, mock_config_entry)
+    await hass.services.async_call(
+        SWITCH_DOMAIN,
+        SERVICE_TURN_ON,
+        {ATTR_ENTITY_ID: _entity_id(hass, Platform.SWITCH, "live_tracking")},
+        blocking=True,
+    )
+    mock_api_client.async_set_live_tracking.assert_awaited_once_with(
+        TEST_SERIAL, enabled=True, minutes=expected
+    )
 
 
 async def test_safe_zone_ignores_ambiguous_fix_at_boundary(
