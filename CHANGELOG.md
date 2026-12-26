@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.0-alpha.5] - 2026-12-26
+
+### Added
+- **Refresh now** also detects trackers added to or removed from the account. Regular polling does not check for this; reloading the integration does.
+- `failed_parts` attribute on the **Last details sync** sensor, listing data that could not be updated.
+
+### Changed
+- Devices of trackers no longer in the account are removed when the integration loads.
+- If only fences, movement goal, activity, or walks fail to update, that part keeps its previous data and everything else still updates.
+
+### Fixed
+- Tracker serial numbers no longer appear in log messages, or in diagnostics downloads via the repair issue for an inactive service plan.
+
 ## [0.1.0-alpha.4] - 2026-12-26
 
 ### Added
@@ -58,7 +71,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Removed
 - Deprecated `battery_level` property override on `ItsMyDogTrackerEntity` (battery is provided by the dedicated `Battery` sensor entity).
 
-[Unreleased]: https://github.com/seuffert/ha-itsmydog/compare/0.1.0-alpha.4...HEAD
+[Unreleased]: https://github.com/seuffert/ha-itsmydog/compare/0.1.0-alpha.5...HEAD
+[0.1.0-alpha.5]: https://github.com/seuffert/ha-itsmydog/compare/0.1.0-alpha.4...0.1.0-alpha.5
 [0.1.0-alpha.4]: https://github.com/seuffert/ha-itsmydog/compare/0.1.0-alpha.3...0.1.0-alpha.4
 [0.1.0-alpha.3]: https://github.com/seuffert/ha-itsmydog/compare/0.1.0-alpha.2...0.1.0-alpha.3
 [0.1.0-alpha.2]: https://github.com/seuffert/ha-itsmydog/releases/tag/0.1.0-alpha.2

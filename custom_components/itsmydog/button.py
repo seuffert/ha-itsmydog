@@ -7,6 +7,7 @@ from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
+from .api import ItsMyDogError
 from .coordinator import (
     ItsMyDogConfigEntry,
     ItsMyDogDeviceCoordinators,
@@ -54,6 +55,17 @@ class ItsMyDogRefreshButton(
 
     @override
     async def async_press(self) -> None:
-        """Refresh both fast status/position and slow details coordinators."""
+        """Refresh all data, reloading if trackers were added or removed."""
+        entry = self.coordinator.config_entry
+        try:
+            summaries = await self.coordinator.client.async_get_devices()
+        except ItsMyDogError:
+            # The refreshes below report connection, auth, and rate-limit problems.
+            pass
+        else:
+            serialnumbers = {summary.serialnumber for summary in summaries}
+            if serialnumbers != entry.runtime_data.account_serialnumbers:
+                self.hass.config_entries.async_schedule_reload(entry.entry_id)
+                return
         await self._device_coordinators.status.async_refresh()
         await self._device_coordinators.details.async_refresh()

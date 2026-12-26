@@ -21,8 +21,10 @@ from custom_components.itsmydog.coordinator import (
     ItsMyDogDeviceCoordinators,
 )
 from custom_components.itsmydog.diagnostics import async_get_config_entry_diagnostics
+from homeassistant.components.button import DOMAIN as BUTTON_DOMAIN, SERVICE_PRESS
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import (
+    ATTR_ENTITY_ID,
     STATE_OFF,
     STATE_ON,
     STATE_UNAVAILABLE,
@@ -30,7 +32,11 @@ from homeassistant.const import (
     Platform,
 )
 from homeassistant.core import HomeAssistant, State
-from homeassistant.helpers import entity_registry as er, issue_registry as ir
+from homeassistant.helpers import (
+    device_registry as dr,
+    entity_registry as er,
+    issue_registry as ir,
+)
 from homeassistant.helpers.update_coordinator import UpdateFailed
 
 from .conftest import TEST_SERIAL
@@ -100,7 +106,7 @@ async def test_expired_plan_does_not_block_other_trackers(
     mock_api_client.async_get_status.side_effect = _status
 
     await _setup(hass, mock_config_entry)
-    issue_id = f"no_active_service_{SECOND_SERIAL}"
+    issue_id = f"no_active_service_{mock_config_entry.entry_id}_2"
     assert list(mock_config_entry.runtime_data.devices) == [TEST_SERIAL]
     assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is not None
 
@@ -299,3 +305,146 @@ async def test_diagnostics_after_failed_setup(
     result = await async_get_config_entry_diagnostics(hass, mock_config_entry)
     assert result["entry"]["state"] == "setup_retry"
     assert result["entry"]["error_reason"] == "cannot_connect"
+
+
+PARTS = {
+    "fences": "async_get_fences",
+    "movement_goal": "async_get_movement_goal",
+    "activity": "async_get_activity_days",
+    "trips": "async_get_trips",
+}
+
+
+@pytest.mark.parametrize("part", PARTS)
+async def test_failed_part_keeps_other_details_current(
+    hass: HomeAssistant,
+    mock_api_client: AsyncMock,
+    mock_config_entry: MockConfigEntry,
+    caplog: pytest.LogCaptureFixture,
+    part: str,
+) -> None:
+    """One failing endpoint keeps its old data while the rest still updates."""
+    details = (await _setup(hass, mock_config_entry)).details
+    before = details.data
+    mock_api_client.async_get_device.return_value = replace(before.device, name="Rex")
+    endpoint = getattr(mock_api_client, PARTS[part])
+    endpoint.side_effect = ItsMyDogConnectionError("HTTP 500")
+
+    await details.async_refresh()
+    await details.async_refresh()
+    await hass.async_block_till_done()
+    assert details.last_update_success
+    assert details.data == replace(
+        before,
+        device=replace(before.device, name="Rex"),
+        failed_parts=frozenset({part}),
+    )
+    sync = _state(hass, Platform.SENSOR, "last_details_sync")
+    assert sync.attributes["failed_parts"] == [part]
+    assert caplog.text.count(f"Could not update {part}") == 1
+
+    endpoint.side_effect = None
+    await details.async_refresh()
+    assert not details.data.failed_parts
+
+
+async def test_rate_limit_on_one_part_still_backs_off(
+    hass: HomeAssistant,
+    mock_api_client: AsyncMock,
+    mock_config_entry: MockConfigEntry,
+) -> None:
+    """HTTP 429 is never treated as a partial failure."""
+    details = (await _setup(hass, mock_config_entry)).details
+    mock_api_client.async_get_trips.side_effect = ItsMyDogRateLimitError
+    await details.async_refresh()
+    assert not details.last_update_success
+    assert details.rate_limit_backoff_count == 1
+
+
+async def test_parts_failing_during_setup_recover(
+    hass: HomeAssistant,
+    mock_api_client: AsyncMock,
+    mock_config_entry: MockConfigEntry,
+) -> None:
+    """Failed parts at startup neither block setup nor delete Safe Zone entities."""
+    await _setup(hass, mock_config_entry)
+    fence_entity = _entity_id(hass, Platform.BINARY_SENSOR, "safe_zone_42")
+    for method in PARTS.values():
+        getattr(mock_api_client, method).side_effect = ItsMyDogConnectionError
+    await hass.config_entries.async_reload(mock_config_entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert mock_config_entry.state is ConfigEntryState.LOADED
+    assert _entity_id(hass, Platform.BINARY_SENSOR, "safe_zone_42") == fence_entity
+    goal = _state(hass, Platform.NUMBER, "movement_goal")
+    assert goal.state == STATE_UNAVAILABLE
+
+    for method in PARTS.values():
+        getattr(mock_api_client, method).side_effect = None
+    await mock_config_entry.runtime_data.devices[TEST_SERIAL].details.async_refresh()
+    await hass.async_block_till_done()
+    assert _state(hass, Platform.BINARY_SENSOR, "safe_zone_42").state == STATE_ON
+    goal = _state(hass, Platform.NUMBER, "movement_goal")
+    assert goal.state != STATE_UNAVAILABLE
+
+
+async def test_refresh_button_detects_added_and_removed_trackers(
+    hass: HomeAssistant,
+    mock_api_client: AsyncMock,
+    mock_config_entry: MockConfigEntry,
+) -> None:
+    """Tracker changes are applied by the button, but not by regular polling."""
+    device = await _setup(hass, mock_config_entry)
+    buddy = DeviceSummary(TEST_SERIAL, "Buddy")
+    registry = dr.async_get(hass)
+
+    async def _press() -> None:
+        await hass.services.async_call(
+            BUTTON_DOMAIN,
+            SERVICE_PRESS,
+            {ATTR_ENTITY_ID: _entity_id(hass, Platform.BUTTON, "refresh")},
+            blocking=True,
+        )
+        await hass.async_block_till_done()
+
+    def _serials() -> set[str | None]:
+        return {
+            entry.serial_number
+            for entry in dr.async_entries_for_config_entry(
+                registry, mock_config_entry.entry_id
+            )
+        }
+
+    mock_api_client.async_get_devices.return_value = [
+        buddy,
+        DeviceSummary(SECOND_SERIAL, "Rex"),
+    ]
+    await device.status.async_refresh()
+    await device.details.async_refresh()
+    await hass.async_block_till_done()
+    assert _serials() == {TEST_SERIAL}
+
+    await _press()
+    assert _serials() == {TEST_SERIAL, SECOND_SERIAL}
+
+    mock_api_client.async_get_devices.return_value = [buddy]
+    await _press()
+    assert _serials() == {TEST_SERIAL}
+
+
+async def test_serial_number_not_logged(
+    hass: HomeAssistant,
+    mock_api_client: AsyncMock,
+    mock_config_entry: MockConfigEntry,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Poll failures are logged without the tracker serial number."""
+    device = await _setup(hass, mock_config_entry)
+    mock_api_client.async_get_status.side_effect = ItsMyDogRateLimitError
+    mock_api_client.async_get_device.side_effect = ItsMyDogConnectionError
+    await device.status.async_refresh()
+    await device.details.async_refresh()
+    await hass.async_block_till_done()
+    assert "itsmydog tracker 1 status" in caplog.text
+    assert "itsmydog tracker 1 details" in caplog.text
+    assert TEST_SERIAL not in caplog.text

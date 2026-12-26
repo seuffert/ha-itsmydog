@@ -11,6 +11,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
 from homeassistant.helpers import (
     config_validation as cv,
+    device_registry as dr,
     entity_registry as er,
     issue_registry as ir,
 )
@@ -55,6 +56,8 @@ def _async_remove_deleted_fences(
     device_coordinators: ItsMyDogDeviceCoordinators,
 ) -> None:
     """Remove entities of Safe Zones that no longer exist in the account."""
+    if "fences" in device_coordinators.details.data.failed_parts:
+        return
     fence_ids = {fence.id for fence in device_coordinators.details.data.fences}
     pattern = re.compile(
         rf"{re.escape(device_coordinators.serialnumber)}_safe_zone_(\d+)(_notifications)?"
@@ -67,15 +70,32 @@ def _async_remove_deleted_fences(
 
 
 @callback
+def _async_remove_deleted_trackers(
+    hass: HomeAssistant,
+    entry: ItsMyDogConfigEntry,
+    account_serialnumbers: frozenset[str],
+) -> None:
+    """Remove devices of trackers that are no longer in the account."""
+    current = {(DOMAIN, serial) for serial in account_serialnumbers}
+    registry = dr.async_get(hass)
+    for device in dr.async_entries_for_config_entry(registry, entry.entry_id):
+        if device.identifiers.isdisjoint(current):
+            registry.async_remove_device(device.id)
+
+
+@callback
 def _async_watch_inactive_tracker(
     hass: HomeAssistant,
     entry: ItsMyDogConfigEntry,
     client: ItsMyDogApiClient,
     summary: DeviceSummary,
+    *,
     interval: timedelta,
+    tracker_number: int,
 ) -> None:
     """Report a tracker without a service plan and reload once it is active again."""
-    issue_id = f"no_active_service_{summary.serialnumber}"
+    # Diagnostics downloads include issue IDs, so leave out the serial number.
+    issue_id = f"no_active_service_{entry.entry_id}_{tracker_number}"
     ir.async_create_issue(
         hass,
         DOMAIN,
@@ -153,8 +173,11 @@ async def async_setup_entry(
         )
     )
 
+    account_serialnumbers = frozenset(summary.serialnumber for summary in summaries)
+    _async_remove_deleted_trackers(hass, entry, account_serialnumbers)
+
     devices: dict[str, ItsMyDogDeviceCoordinators] = {}
-    for summary in summaries:
+    for tracker_number, summary in enumerate(summaries, start=1):
         serial = summary.serialnumber
         details_coordinator = ItsMyDogDetailsCoordinator(
             hass,
@@ -162,6 +185,7 @@ async def async_setup_entry(
             client,
             serial,
             update_interval=slow_interval,
+            tracker_number=tracker_number,
         )
         status_coordinator = ItsMyDogStatusCoordinator(
             hass,
@@ -170,6 +194,7 @@ async def async_setup_entry(
             serial,
             update_interval=fast_interval,
             max_position_age=max_position_age,
+            tracker_number=tracker_number,
         )
         # Load details first so device metadata and capabilities are ready for platforms.
         try:
@@ -183,7 +208,14 @@ async def async_setup_entry(
                 raise
             # One expired plan must not block the other trackers.
             _LOGGER.warning("Skipping a tracker without an active service plan")
-            _async_watch_inactive_tracker(hass, entry, client, summary, slow_interval)
+            _async_watch_inactive_tracker(
+                hass,
+                entry,
+                client,
+                summary,
+                interval=slow_interval,
+                tracker_number=tracker_number,
+            )
             continue
 
         device_coordinators = ItsMyDogDeviceCoordinators(
@@ -205,6 +237,7 @@ async def async_setup_entry(
     entry.runtime_data = ItsMyDogRuntimeData(
         client=client,
         devices=devices,
+        account_serialnumbers=account_serialnumbers,
     )
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)

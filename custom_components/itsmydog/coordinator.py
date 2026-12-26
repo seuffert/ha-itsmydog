@@ -1,5 +1,6 @@
 """DataUpdateCoordinators and runtime data for the IT'S MY DOG integration."""
 
+from collections.abc import Awaitable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 import logging
@@ -55,6 +56,8 @@ class ItsMyDogDetailsData:
     movement_goal: MovementGoal | None
     activity: ActivityDaysResponse | None
     trips: tuple[TripSummary, ...]
+    # Parts whose latest request failed; they hold older data, or none at all.
+    failed_parts: frozenset[str] = frozenset()
 
 
 def format_duration_option(minutes: int | None) -> str:
@@ -85,13 +88,15 @@ class ItsMyDogBaseCoordinator[DataT](DataUpdateCoordinator[DataT]):
         *,
         name_suffix: str,
         update_interval: timedelta,
+        tracker_number: int,
     ) -> None:
         """Initialize the coordinator with a base update interval."""
         super().__init__(
             hass,
             _LOGGER,
             config_entry=config_entry,
-            name=f"{DOMAIN}_{serialnumber}_{name_suffix}",
+            # Home Assistant logs this name, so it must not contain the serial number.
+            name=f"{DOMAIN} tracker {tracker_number} {name_suffix}",
             update_interval=update_interval,
         )
         self.client = client
@@ -203,6 +208,7 @@ class ItsMyDogStatusCoordinator(ItsMyDogBaseCoordinator[ItsMyDogStatusData]):
         max_position_age: timedelta = timedelta(
             minutes=DEFAULT_MAX_POSITION_AGE_MINUTES
         ),
+        tracker_number: int = 1,
     ) -> None:
         """Initialize the fast status & position coordinator."""
         super().__init__(
@@ -212,6 +218,7 @@ class ItsMyDogStatusCoordinator(ItsMyDogBaseCoordinator[ItsMyDogStatusData]):
             serialnumber,
             name_suffix="status",
             update_interval=update_interval,
+            tracker_number=tracker_number,
         )
         self._last_received_at: str | None = None
         self._latest_position: Position | None = None
@@ -299,6 +306,8 @@ class ItsMyDogDetailsCoordinator(ItsMyDogBaseCoordinator[ItsMyDogDetailsData]):
         client: ItsMyDogApiClient,
         serialnumber: str,
         update_interval: timedelta,
+        *,
+        tracker_number: int = 1,
     ) -> None:
         """Initialize the slow details coordinator."""
         super().__init__(
@@ -308,49 +317,107 @@ class ItsMyDogDetailsCoordinator(ItsMyDogBaseCoordinator[ItsMyDogDetailsData]):
             serialnumber,
             name_suffix="details",
             update_interval=update_interval,
+            tracker_number=tracker_number,
         )
+        self._failed_parts: frozenset[str] = frozenset()
+
+    async def _async_fetch_part[T](
+        self, part: str, request: Awaitable[T], fallback: T, failed: set[str]
+    ) -> T:
+        """Fetch one part of the details, using the fallback if only it fails.
+
+        Auth, service plan, and rate-limit errors affect every request, so they
+        still fail the whole update.
+        """
+        try:
+            result = await request
+        except (
+            ItsMyDogAuthError,
+            ItsMyDogPaymentRequiredError,
+            ItsMyDogRateLimitError,
+        ):
+            raise
+        except ItsMyDogError as err:
+            failed.add(part)
+            if part not in self._failed_parts:
+                _LOGGER.warning(
+                    "Could not update %s for %s; keeping previous data: %s",
+                    part,
+                    self.name,
+                    err,
+                )
+            return fallback
+        if part in self._failed_parts:
+            _LOGGER.info("Updating %s for %s recovered", part, self.name)
+        return result
+
+    async def _async_fetch_fences(self) -> tuple[Fence, ...]:
+        """Fetch Safe Zones, treating HTTP 404 as none configured."""
+        try:
+            return tuple(await self.client.async_get_fences(self.serialnumber))
+        except ItsMyDogNotFoundError:
+            return ()
 
     @override
     async def _async_fetch_data(self) -> ItsMyDogDetailsData:
         """Fetch device metadata, Safe Zones, movement goal, today's activity, and trips."""
         device = await self.client.async_get_device(self.serialnumber)
 
+        previous: ItsMyDogDetailsData | None = self.data
+        failed: set[str] = set()
+
         # Never gate /fences on device.features.geofence (can report False on migrated trackers).
-        try:
-            fences = tuple(await self.client.async_get_fences(self.serialnumber))
-        except ItsMyDogNotFoundError:
-            fences = ()
+        fences = await self._async_fetch_part(
+            "fences",
+            self._async_fetch_fences(),
+            previous.fences if previous else (),
+            failed,
+        )
 
         time_zone = self.hass.config.time_zone or "UTC"
         movement_goal: MovementGoal | None = None
         activity: ActivityDaysResponse | None = None
         if device.features.pet_activity:
-            movement_goal = await self.client.async_get_movement_goal(
-                self.serialnumber,
-                time_zone=time_zone,
+            movement_goal = await self._async_fetch_part(
+                "movement_goal",
+                self.client.async_get_movement_goal(
+                    self.serialnumber,
+                    time_zone=time_zone,
+                ),
+                previous.movement_goal if previous else None,
+                failed,
             )
             today = dt_util.now().date()
-            activity = await self.client.async_get_activity_days(
-                self.serialnumber,
-                from_date=today,
-                to_date=today,
-                time_zone=time_zone,
+            activity = await self._async_fetch_part(
+                "activity",
+                self.client.async_get_activity_days(
+                    self.serialnumber,
+                    from_date=today,
+                    to_date=today,
+                    time_zone=time_zone,
+                ),
+                previous.activity if previous else None,
+                failed,
             )
 
-        trips_since = dt_util.now() - timedelta(days=TRIPS_LOOKBACK_DAYS)
-        trips = tuple(
-            await self.client.async_get_trips(
+        trips = await self._async_fetch_part(
+            "trips",
+            self.client.async_get_trips(
                 self.serialnumber,
-                since=trips_since,
-            )
+                since=dt_util.now() - timedelta(days=TRIPS_LOOKBACK_DAYS),
+            ),
+            previous.trips if previous else (),
+            failed,
         )
 
+        self._failed_parts = frozenset(failed)
         return ItsMyDogDetailsData(
             device=device,
             fences=fences,
             movement_goal=movement_goal,
             activity=activity,
-            trips=trips,
+            trips=tuple(trips),
+            failed_parts=self._failed_parts,
         )
 
 
@@ -386,6 +453,8 @@ class ItsMyDogRuntimeData:
 
     client: ItsMyDogApiClient
     devices: dict[str, ItsMyDogDeviceCoordinators]
+    # Every tracker in the account, including those without a service plan.
+    account_serialnumbers: frozenset[str]
 
 
 type ItsMyDogConfigEntry = ConfigEntry[ItsMyDogRuntimeData]

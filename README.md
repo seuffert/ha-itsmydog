@@ -12,7 +12,7 @@
 
 Home Assistant custom integration for **IT'S MY DOG** GPS pet trackers (operated by IoT Venture GmbH, including migrated Fressnapf GPS Trackers) using the IoT Venture Pet Tracker API v3.
 
-> **Alpha Release (`0.1.0-alpha.4`) — Early Development:** This integration is in early development and active testing. Entity names, unique IDs, configuration options, and behavior may change before `1.0.0`, and unexpected bugs may occur. Please back up your Home Assistant configuration before testing and report any issues you encounter.
+> **Alpha Release (`0.1.0-alpha.5`) — Early Development:** This integration is in early development and active testing. Entity names, unique IDs, configuration options, and behavior may change before `1.0.0`, and unexpected bugs may occur. Please back up your Home Assistant configuration before testing and report any issues you encounter.
 
 ## Features
 
@@ -61,6 +61,7 @@ Requires **Home Assistant 2026.12** or newer.
 
 - The IoT Venture Pet Tracker API v3 does not expose webhooks or WebSockets; this integration uses pure cloud polling (`cloud_polling`).
 - You can trigger on-demand updates at any time via the **Refresh Now** button entity or `homeassistant.update_entity`.
+- After adding or removing a tracker in the app, press **Refresh Now** or reload the integration. Regular polling does not check for this.
 
 ## Development
 

@@ -5,6 +5,7 @@ from collections.abc import Callable, Mapping
 from datetime import UTC, date, datetime
 from email.utils import parsedate_to_datetime
 import logging
+import re
 import time
 from typing import Any
 from urllib.parse import quote
@@ -81,6 +82,11 @@ def _format_date_param(value: date | str) -> str:
     return value
 
 
+def _redact_path(path: str) -> str:
+    """Replace the tracker serial number in a path for logs and error messages."""
+    return re.sub(r"^/devices/[^/]+", "/devices/<serial>", path)
+
+
 def _quote_segment(segment: str) -> str:
     """URL-encode a single path segment."""
     return quote(segment, safe="")
@@ -143,6 +149,8 @@ class ItsMyDogApiClient:
         token_override: str | None = None,
     ) -> Any:
         """Send an HTTP request to Pet Tracker API v3 and return decoded JSON or None."""
+        url = f"{self._base_url}{API_PREFIX}{path}"
+        path = _redact_path(path)
         cooldown_remaining = self.rate_limit_remaining
         if cooldown_remaining > 0.0:
             _LOGGER.debug(
@@ -164,7 +172,6 @@ class ItsMyDogApiClient:
                 raise ItsMyDogAuthError("Missing access token")
             headers["Authorization"] = f"Token token={token}"
 
-        url = f"{self._base_url}{API_PREFIX}{path}"
         _LOGGER.debug("Requesting %s %s", method, path)
 
         try:
@@ -239,6 +246,7 @@ class ItsMyDogApiClient:
         path: str,
     ) -> T:
         """Validate a JSON object payload and parse it into a typed model."""
+        path = _redact_path(path)
         if not isinstance(payload, Mapping):
             raise ItsMyDogConnectionError(f"Expected JSON object from {path}")
         try:
@@ -256,6 +264,7 @@ class ItsMyDogApiClient:
         path: str,
     ) -> list[T]:
         """Validate a JSON object containing a named list and parse each item."""
+        path = _redact_path(path)
         if not isinstance(payload, Mapping):
             raise ItsMyDogConnectionError(f"Expected JSON object from {path}")
         items = payload.get(wrapper_key)

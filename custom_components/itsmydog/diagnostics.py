@@ -99,6 +99,7 @@ def _device_diagnostics(
         "live_tracking_duration_option": (
             device_coordinators.live_tracking_duration_option
         ),
+        "failed_parts": sorted(details.failed_parts),
         "device": device_dict,
         "status": status_dict,
         "latest_position": position_dict,

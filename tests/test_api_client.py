@@ -494,10 +494,10 @@ def test_invalid_request_timeout_rejected() -> None:
         )
 
 
-async def test_logs_never_contain_tokens_or_emails(
+async def test_logs_never_contain_personal_data(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """Client DEBUG/WARNING logs must never leak tokens, headers, or emails."""
+    """Client DEBUG/WARNING logs must never leak tokens, emails, or serial numbers."""
     client, _ = _make_client(
         [
             FakeResponse(
@@ -520,6 +520,8 @@ async def test_logs_never_contain_tokens_or_emails(
             await client.async_get_status(TEST_SERIAL)
 
     combined = "\n".join(record.getMessage() for record in caplog.records)
+    assert "/devices/<serial>/status" in combined
+    assert TEST_SERIAL not in combined
     assert TEST_EMAIL not in combined
     assert TEST_TOKEN not in combined
     assert TEST_POLLING_TOKEN not in combined

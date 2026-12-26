@@ -557,7 +557,7 @@ class ItsMyDogLastSyncSensor[CoordinatorT: ItsMyDogBaseCoordinator[Any]](
     def extra_state_attributes(self) -> dict[str, Any]:
         """Expose active polling interval and rate-limit backoff status."""
         interval = self.coordinator.update_interval
-        return {
+        attributes: dict[str, Any] = {
             "update_interval_s": (
                 round(interval.total_seconds()) if interval is not None else None
             ),
@@ -566,3 +566,6 @@ class ItsMyDogLastSyncSensor[CoordinatorT: ItsMyDogBaseCoordinator[Any]](
             ),
             "rate_limit_backoff_count": self.coordinator.rate_limit_backoff_count,
         }
+        if isinstance(self.coordinator.data, ItsMyDogDetailsData):
+            attributes["failed_parts"] = sorted(self.coordinator.data.failed_parts)
+        return attributes

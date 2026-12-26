@@ -32,15 +32,11 @@ async def async_setup_entry(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Set up IT'S MY DOG number entities from a config entry."""
-    entities: list[NumberEntity] = []
-    for device_coordinators in entry.runtime_data.devices.values():
-        details_data = device_coordinators.details.data
-        if (
-            details_data.device.features.pet_activity
-            and details_data.movement_goal is not None
-        ):
-            entities.append(ItsMyDogMovementGoalNumber(device_coordinators))
-    async_add_entities(entities)
+    async_add_entities(
+        ItsMyDogMovementGoalNumber(device_coordinators)
+        for device_coordinators in entry.runtime_data.devices.values()
+        if device_coordinators.details.data.device.features.pet_activity
+    )
 
 
 class ItsMyDogMovementGoalNumber(
