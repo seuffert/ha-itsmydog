@@ -23,6 +23,20 @@ Home Assistant custom integration for **IT'S MY DOG** GPS pet trackers (operated
 - **Activity & Walks (`sensor`, `binary_sensor`, `number`):** Daily movement minutes, editable daily movement goal (15–180 min), goal-reached indicator, activity intensity ratio, suggested goal, latest walk distance/duration/average speed, and cumulative **Total walk distance** (`TOTAL_INCREASING`, persisted across restarts for HA Long-Term Statistics & Utility Meter monthly/yearly totals).
 - **Rate-Limit Friendly Polling:** Two-tier cloud polling (configurable fast status/position and slow details intervals in Options) with automatic exponential backoff on HTTP 429 responses.
 
+## Screenshots
+
+The tracker's device page in Home Assistant:
+
+| Sensors | Diagnostics |
+| :---: | :---: |
+| <img src="https://raw.githubusercontent.com/seuffert/ha-itsmydog/main/screenshots/Sensors.png" alt="Sensors: activity, walks, safe zone, and transmission mode" width="400"> | <img src="https://raw.githubusercontent.com/seuffert/ha-itsmydog/main/screenshots/Diagnostics.png" alt="Diagnostics: battery, connection, sync times, location, and refresh button" width="400"> |
+
+| Controls | Configuration |
+| :---: | :---: |
+| <img src="https://raw.githubusercontent.com/seuffert/ha-itsmydog/main/screenshots/Controls.png" alt="Controls: energy saving, flashlight, and live tracking" width="400"> | <img src="https://raw.githubusercontent.com/seuffert/ha-itsmydog/main/screenshots/Configuration.png" alt="Configuration: movement goal, live tracking duration, and safe zone alerts" width="400"> |
+
+<img src="https://raw.githubusercontent.com/seuffert/ha-itsmydog/main/screenshots/Device%20Info.png" alt="Device info: tracker model, hardware version, and masked serial number" width="400">
+
 <!-- ha-marketplace:exclude-start -->
 ## Installation
 
