@@ -404,3 +404,14 @@ Switch when all of these are met (earliest about one week after `0.1.0-alpha.8`,
 - [ ] Final decision on entity names and options, because they stay stable from beta on
 
 A serious bug means another alpha and a few more days of testing. During beta: mainly fixes, no big new features, still published as a pre-release. Stable follows after a few quiet weeks with several users.
+
+### Phase 6: Stable Release & Marketplace Catalog (`0.1.0`)
+
+Until listed, users install through the Marketplace link in `README.md` (needs a GitHub connection).
+
+- [ ] Publish `0.1.0` as a regular GitHub release (not a pre-release) after a few quiet weeks of beta, with all validation workflows passing
+- [ ] Update the alpha notice, stage badge, and pre-release install step in `README.md`
+- [ ] Submit to the Marketplace catalog: add `seuffert/ha-itsmydog` in alphabetical order to the `integration` file of [hacs/default](https://github.com/hacs/default), on a new branch of a fork under the maintainer's own account
+- [ ] Fill in the pull request template completely, with links to the release and to passing `hacs/action` and `hassfest` runs. Do not request reviewers: such pull requests are closed
+
+All other [catalog requirements](https://contributors.home-assistant.io/marketplace/guides/catalog/) were met on 2026-12-26. The official guide says reviews take months.
