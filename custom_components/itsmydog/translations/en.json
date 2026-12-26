@@ -68,11 +68,13 @@
         "description": "Configure how often Home Assistant polls the IT'S MY DOG cloud API. Shorter intervals detect zone changes faster but make more requests.",
         "data": {
           "scan_interval": "Status and position polling interval",
+          "live_tracking_scan_interval": "Live tracking polling interval",
           "details_scan_interval": "Details, activity, trips, and safe zones polling interval",
           "max_position_age": "Maximum position age"
         },
         "data_description": {
           "scan_interval": "Fetches tracker status and incremental GPS positions (1–60 minutes; default 15).",
+          "live_tracking_scan_interval": "Fetches status and position more often while live tracking is active (1–60 minutes; default 2). If the normal status and position interval is shorter, that one is used.",
           "details_scan_interval": "Fetches device metadata, safe zones, daily activity, movement goal, and walks (15–360 minutes; default 60).",
           "max_position_age": "How long safe zones keep their last state once the tracker is offline or the service cannot be reached (15–1440 minutes; default 60). A resting tracker that is still connected is not affected. At least two status polling intervals are always allowed."
         }

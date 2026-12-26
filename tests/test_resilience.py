@@ -15,7 +15,7 @@ from custom_components.itsmydog.api import (
     ItsMyDogPaymentRequiredError,
     ItsMyDogRateLimitError,
 )
-from custom_components.itsmydog.const import DOMAIN
+from custom_components.itsmydog.const import CONF_LIVE_TRACKING_SCAN_INTERVAL, DOMAIN
 from custom_components.itsmydog.coordinator import (
     ItsMyDogDetailsCoordinator,
     ItsMyDogDeviceCoordinators,
@@ -26,6 +26,7 @@ from homeassistant.components.switch import DOMAIN as SWITCH_DOMAIN, SERVICE_TUR
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import (
     ATTR_ENTITY_ID,
+    CONF_SCAN_INTERVAL,
     STATE_OFF,
     STATE_ON,
     STATE_UNAVAILABLE,
@@ -500,3 +501,80 @@ async def test_serial_number_not_logged(
     assert "itsmydog tracker 1 status" in caplog.text
     assert "itsmydog tracker 1 details" in caplog.text
     assert TEST_SERIAL not in caplog.text
+
+
+async def test_live_tracking_polls_faster_until_it_ends(
+    hass: HomeAssistant,
+    mock_api_client: AsyncMock,
+    mock_config_entry: MockConfigEntry,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Turning live tracking on speeds up status polling only while it is active."""
+    device = await _setup(hass, mock_config_entry)
+    get_status = mock_api_client.async_get_status
+    inactive = get_status.return_value
+    active = replace(
+        inactive, live_tracking=replace(inactive.live_tracking, enabled=True)
+    )
+    assert device.status.update_interval == timedelta(minutes=15)
+
+    get_status.return_value = active
+    await hass.services.async_call(
+        SWITCH_DOMAIN,
+        SERVICE_TURN_ON,
+        {ATTR_ENTITY_ID: _entity_id(hass, Platform.SWITCH, "live_tracking")},
+        blocking=True,
+    )
+    await hass.async_block_till_done()
+    assert device.status.update_interval == timedelta(minutes=2)
+    assert device.details.update_interval == timedelta(minutes=60)
+
+    get_status.reset_mock()
+    get_status.return_value = inactive
+    freezer.tick(timedelta(minutes=2, seconds=5))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    get_status.assert_awaited_once()
+    assert device.status.update_interval == timedelta(minutes=15)
+
+
+async def test_rate_limit_during_live_tracking_backs_off_from_normal_interval(
+    hass: HomeAssistant,
+    mock_api_client: AsyncMock,
+    mock_config_entry: MockConfigEntry,
+) -> None:
+    """HTTP 429 leaves fast polling at once and returns to it after recovery."""
+    status = mock_api_client.async_get_status.return_value
+    mock_api_client.async_get_status.return_value = replace(
+        status, live_tracking=replace(status.live_tracking, enabled=True)
+    )
+    device = await _setup(hass, mock_config_entry)
+    assert device.status.update_interval == timedelta(minutes=2)
+
+    mock_api_client.async_get_status.side_effect = ItsMyDogRateLimitError
+    await device.status.async_refresh()
+    assert device.status.update_interval == timedelta(minutes=30)
+
+    mock_api_client.async_get_status.side_effect = None
+    await device.status.async_refresh()
+    assert device.status.update_interval == timedelta(minutes=2)
+
+
+async def test_live_tracking_never_slows_polling_down(
+    hass: HomeAssistant,
+    mock_api_client: AsyncMock,
+    mock_config_entry: MockConfigEntry,
+) -> None:
+    """A shorter normal interval wins over the live tracking interval."""
+    status = mock_api_client.async_get_status.return_value
+    mock_api_client.async_get_status.return_value = replace(
+        status, live_tracking=replace(status.live_tracking, enabled=True)
+    )
+    mock_config_entry.add_to_hass(hass)
+    hass.config_entries.async_update_entry(
+        mock_config_entry,
+        options={CONF_SCAN_INTERVAL: 1, CONF_LIVE_TRACKING_SCAN_INTERVAL: 5},
+    )
+    assert await hass.config_entries.async_setup(mock_config_entry.entry_id)
+    device = mock_config_entry.runtime_data.devices[TEST_SERIAL]
+    assert device.status.update_interval == timedelta(minutes=1)

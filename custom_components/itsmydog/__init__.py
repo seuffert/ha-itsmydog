@@ -28,8 +28,10 @@ from .api import (
 )
 from .const import (
     CONF_DETAILS_SCAN_INTERVAL,
+    CONF_LIVE_TRACKING_SCAN_INTERVAL,
     CONF_MAX_POSITION_AGE,
     DEFAULT_DETAILS_SCAN_INTERVAL_MINUTES,
+    DEFAULT_LIVE_TRACKING_SCAN_INTERVAL_MINUTES,
     DEFAULT_MAX_POSITION_AGE_MINUTES,
     DEFAULT_SCAN_INTERVAL_MINUTES,
     DOMAIN,
@@ -167,6 +169,12 @@ async def async_setup_entry(
             CONF_DETAILS_SCAN_INTERVAL, DEFAULT_DETAILS_SCAN_INTERVAL_MINUTES
         )
     )
+    live_tracking_interval = timedelta(
+        minutes=entry.options.get(
+            CONF_LIVE_TRACKING_SCAN_INTERVAL,
+            DEFAULT_LIVE_TRACKING_SCAN_INTERVAL_MINUTES,
+        )
+    )
     max_position_age = timedelta(
         minutes=entry.options.get(
             CONF_MAX_POSITION_AGE, DEFAULT_MAX_POSITION_AGE_MINUTES
@@ -193,6 +201,7 @@ async def async_setup_entry(
             client,
             serial,
             update_interval=fast_interval,
+            live_tracking_interval=live_tracking_interval,
             max_position_age=max_position_age,
             tracker_number=tracker_number,
         )

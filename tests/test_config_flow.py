@@ -15,6 +15,7 @@ from custom_components.itsmydog.api import (
 )
 from custom_components.itsmydog.const import (
     CONF_DETAILS_SCAN_INTERVAL,
+    CONF_LIVE_TRACKING_SCAN_INTERVAL,
     CONF_MAX_POSITION_AGE,
     CONF_USER_ID,
     DOMAIN,
@@ -297,6 +298,7 @@ async def test_options_flow_updates_polling_intervals(
         result["flow_id"],
         {
             CONF_SCAN_INTERVAL: 5,
+            CONF_LIVE_TRACKING_SCAN_INTERVAL: 3,
             CONF_DETAILS_SCAN_INTERVAL: 30,
             CONF_MAX_POSITION_AGE: 90,
         },
@@ -304,6 +306,7 @@ async def test_options_flow_updates_polling_intervals(
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert mock_config_entry.options == {
         CONF_SCAN_INTERVAL: 5,
+        CONF_LIVE_TRACKING_SCAN_INTERVAL: 3,
         CONF_DETAILS_SCAN_INTERVAL: 30,
         CONF_MAX_POSITION_AGE: 90,
     }

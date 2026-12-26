@@ -30,6 +30,7 @@ from .api import (
 )
 from .const import (
     DEFAULT_LIVE_TRACKING_DURATION_MINUTES,
+    DEFAULT_LIVE_TRACKING_SCAN_INTERVAL_MINUTES,
     DEFAULT_MAX_POSITION_AGE_MINUTES,
     DOMAIN,
     LIVE_TRACKING_DURATION_INDEFINITE,
@@ -125,6 +126,10 @@ class ItsMyDogBaseCoordinator[DataT](DataUpdateCoordinator[DataT]):
         """Fetch coordinator-specific data from the API."""
         raise NotImplementedError
 
+    def _update_interval_for(self, data: DataT) -> timedelta:
+        """Return the polling interval to use after a successful update."""
+        return self._base_update_interval
+
     @override
     async def _async_update_data(self) -> DataT:
         """Fetch data with unified auth, payment, connection, and 429 backoff handling."""
@@ -175,14 +180,14 @@ class ItsMyDogBaseCoordinator[DataT](DataUpdateCoordinator[DataT]):
                 translation_key="cannot_connect",
             ) from err
 
+        self.update_interval = update_interval = self._update_interval_for(data)
         if self._rate_limit_backoff_count > 0:
             _LOGGER.info(
                 "IT'S MY DOG API recovered for %s; restoring polling interval to %.0fs",
                 self.name,
-                self._base_update_interval.total_seconds(),
+                update_interval.total_seconds(),
             )
             self._rate_limit_backoff_count = 0
-            self.update_interval = self._base_update_interval
 
         self._last_sync_at = dt_util.utcnow()
         return data
@@ -206,6 +211,9 @@ class ItsMyDogStatusCoordinator(ItsMyDogBaseCoordinator[ItsMyDogStatusData]):
         serialnumber: str,
         update_interval: timedelta,
         *,
+        live_tracking_interval: timedelta = timedelta(
+            minutes=DEFAULT_LIVE_TRACKING_SCAN_INTERVAL_MINUTES
+        ),
         max_position_age: timedelta = timedelta(
             minutes=DEFAULT_MAX_POSITION_AGE_MINUTES
         ),
@@ -224,9 +232,18 @@ class ItsMyDogStatusCoordinator(ItsMyDogBaseCoordinator[ItsMyDogStatusData]):
         self._last_received_at: str | None = None
         self._latest_position: Position | None = None
         self._last_online_at: datetime | None = None
+        # Live tracking must never slow polling down.
+        self._live_tracking_interval = min(live_tracking_interval, update_interval)
         # Below two polls, a healthy tracker would expire between updates.
         self._max_position_age = max(max_position_age, update_interval * 2)
         self._unsub_position_expiry: CALLBACK_TYPE | None = None
+
+    @override
+    def _update_interval_for(self, data: ItsMyDogStatusData) -> timedelta:
+        """Poll faster while live tracking is active."""
+        if data.status.live_tracking.enabled:
+            return self._live_tracking_interval
+        return self._base_update_interval
 
     @property
     def _position_expires_at(self) -> datetime | None:

@@ -1,6 +1,6 @@
 # Project Plan: Home Assistant Integration for IT'S MY DOG (IoT Venture)
 
-**Status:** `0.1.0-alpha.6` (Early Development / Active Testing) — Standalone API Client, HA Marketplace Integration & Offline Tests Implemented  
+**Status:** `0.1.0-alpha.7` (Early Development / Active Testing) — Standalone API Client, HA Marketplace Integration & Offline Tests Implemented  
 **Last Updated:** 2026-12-26
 
 ---
@@ -384,7 +384,7 @@ To respect IoT Venture's IP rate limits while supporting configurable intervals 
 - [x] Default live tracking duration of 60 minutes
 - [ ] Flashlight switch is unavailable whenever `led_activatable` is `false`, even if the light is on, so it cannot be turned off from Home Assistant. Check on real hardware whether both can occur together
 - [ ] Show the inactive service plan repair issue also when a plan expires while the integration is running (currently only checked during setup)
-- [ ] Decide on faster polling while live tracking is active
+- [x] Poll status and position faster while live tracking is active (own option, default 2 minutes; never slower than the normal interval; `429` backs off from the normal interval)
 - [ ] Pin development dependencies (lock file) and GitHub Actions versions
 - [ ] Run `Validate Marketplace` and `hassfest` only once per release (pushing `main` and a tag together starts both twice; one run failed on a temporary `hacs.json` download error)
 - [ ] Retake the Sensors screenshot once Safe Zones show a real state, and add a map screenshot with a made-up location

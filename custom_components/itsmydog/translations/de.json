@@ -68,11 +68,13 @@
         "description": "Lege fest, wie oft Home Assistant die IT'S MY DOG Cloud-API abfragt. Kürzere Intervalle erkennen Zonenwechsel schneller, verursachen aber mehr Anfragen.",
         "data": {
           "scan_interval": "Abrufintervall für Status und Position",
+          "live_tracking_scan_interval": "Abrufintervall bei Live-Tracking",
           "details_scan_interval": "Abrufintervall für Details, Aktivität, Spaziergänge und Sicherheitszonen",
           "max_position_age": "Maximales Alter der Position"
         },
         "data_description": {
           "scan_interval": "Ruft Tracker-Status und neue GPS-Positionen ab (1–60 Minuten; Standard 15).",
+          "live_tracking_scan_interval": "Ruft Status und Position häufiger ab, solange Live-Tracking aktiv ist (1–60 Minuten; Standard 2). Ist das normale Intervall für Status und Position kürzer, gilt dieses.",
           "details_scan_interval": "Ruft Gerätedaten, Sicherheitszonen, Tagesaktivität, Bewegungsziel und Spaziergänge ab (15–360 Minuten; Standard 60).",
           "max_position_age": "Wie lange Sicherheitszonen ihren letzten Zustand behalten, wenn der Tracker offline oder der Dienst nicht erreichbar ist (15–1440 Minuten; Standard 60). Ein ruhender Tracker, der noch verbunden ist, ist nicht betroffen. Mindestens zwei Status-Abrufintervalle sind immer erlaubt."
         }

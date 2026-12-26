@@ -38,9 +38,11 @@ from .api import (
 )
 from .const import (
     CONF_DETAILS_SCAN_INTERVAL,
+    CONF_LIVE_TRACKING_SCAN_INTERVAL,
     CONF_MAX_POSITION_AGE,
     CONF_USER_ID,
     DEFAULT_DETAILS_SCAN_INTERVAL_MINUTES,
+    DEFAULT_LIVE_TRACKING_SCAN_INTERVAL_MINUTES,
     DEFAULT_MAX_POSITION_AGE_MINUTES,
     DEFAULT_SCAN_INTERVAL_MINUTES,
     DOMAIN,
@@ -347,6 +349,9 @@ class ItsMyDogOptionsFlow(OptionsFlowWithReload):
             return self.async_create_entry(
                 data={
                     CONF_SCAN_INTERVAL: int(user_input[CONF_SCAN_INTERVAL]),
+                    CONF_LIVE_TRACKING_SCAN_INTERVAL: int(
+                        user_input[CONF_LIVE_TRACKING_SCAN_INTERVAL]
+                    ),
                     CONF_DETAILS_SCAN_INTERVAL: int(
                         user_input[CONF_DETAILS_SCAN_INTERVAL]
                     ),
@@ -361,6 +366,10 @@ class ItsMyDogOptionsFlow(OptionsFlowWithReload):
             CONF_DETAILS_SCAN_INTERVAL, DEFAULT_DETAILS_SCAN_INTERVAL_MINUTES
         )
 
+        current_live = self.config_entry.options.get(
+            CONF_LIVE_TRACKING_SCAN_INTERVAL,
+            DEFAULT_LIVE_TRACKING_SCAN_INTERVAL_MINUTES,
+        )
         current_max_age = self.config_entry.options.get(
             CONF_MAX_POSITION_AGE, DEFAULT_MAX_POSITION_AGE_MINUTES
         )
@@ -370,6 +379,18 @@ class ItsMyDogOptionsFlow(OptionsFlowWithReload):
                 probatio.Required(
                     CONF_SCAN_INTERVAL,
                     default=current_fast,
+                ): NumberSelector(
+                    NumberSelectorConfig(
+                        min=MIN_SCAN_INTERVAL_MINUTES,
+                        max=MAX_SCAN_INTERVAL_MINUTES,
+                        step=1,
+                        unit_of_measurement="min",
+                        mode=NumberSelectorMode.BOX,
+                    )
+                ),
+                probatio.Required(
+                    CONF_LIVE_TRACKING_SCAN_INTERVAL,
+                    default=current_live,
                 ): NumberSelector(
                     NumberSelectorConfig(
                         min=MIN_SCAN_INTERVAL_MINUTES,

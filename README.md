@@ -12,7 +12,7 @@
 
 Home Assistant custom integration for **IT'S MY DOG** GPS pet trackers (operated by IoT Venture GmbH, including migrated Fressnapf GPS Trackers) using the IoT Venture Pet Tracker API v3.
 
-> **Alpha Release (`0.1.0-alpha.6`) — Early Development:** This integration is in early development and active testing. Entity names, unique IDs, configuration options, and behavior may change before `1.0.0`, and unexpected bugs may occur. Please back up your Home Assistant configuration before testing and report any issues you encounter.
+> **Alpha Release (`0.1.0-alpha.7`) — Early Development:** This integration is in early development and active testing. Entity names, unique IDs, configuration options, and behavior may change before `1.0.0`, and unexpected bugs may occur. Please back up your Home Assistant configuration before testing and report any issues you encounter.
 
 ## Features
 
@@ -21,7 +21,7 @@ Home Assistant custom integration for **IT'S MY DOG** GPS pet trackers (operated
 - **Tracker Health & Diagnostics (`sensor`, `binary_sensor`, `diagnostics`):** Battery level, charging status, connected status, last seen timestamp, flashlight availability, subscription end date, active GPS sending interval, last status/details sync timestamps, and redacted Home Assistant Diagnostics download.
 - **Device Controls (`switch`, `select`, `button`):** Live tracking toggle with selectable session durations, energy-saving mode, flashlight toggle, transmission mode sensor, and manual refresh button.
 - **Activity & Walks (`sensor`, `binary_sensor`, `number`):** Daily movement minutes, editable daily movement goal (15–180 min), goal-reached indicator, activity intensity ratio, suggested goal, latest walk distance/duration/average speed, and cumulative **Total walk distance** (`TOTAL_INCREASING`, persisted across restarts for HA Long-Term Statistics & Utility Meter monthly/yearly totals).
-- **Rate-Limit Friendly Polling:** Two-tier cloud polling (configurable fast status/position and slow details intervals in Options) with automatic exponential backoff on HTTP 429 responses.
+- **Rate-Limit Friendly Polling:** Two-tier cloud polling (configurable fast status/position and slow details intervals in Options), faster status/position polling during live tracking (default 2 minutes), with automatic exponential backoff on HTTP 429 responses.
 
 ## Screenshots
 
@@ -63,7 +63,7 @@ Requires **Home Assistant 2026.12** or newer.
 1. Click the button above, or go to **Settings** → **Devices & services** → **Add integration** and search for **IT'S MY DOG**.
 2. Enter the email address registered with your IT'S MY DOG account (or choose the advanced API access token option).
 3. Click the Magic Link sent to your email — Home Assistant completes setup automatically while your mobile app remains logged in.
-4. Optionally adjust the fast/slow polling intervals and the maximum position age under the integration's **Configure** options.
+4. Optionally adjust the normal, live tracking, and details polling intervals and the maximum position age under the integration's **Configure** options.
 
 ## Safe Zone Behavior
 
@@ -76,6 +76,7 @@ Requires **Home Assistant 2026.12** or newer.
 
 - The IoT Venture Pet Tracker API v3 does not expose webhooks or WebSockets; this integration uses pure cloud polling (`cloud_polling`).
 - You can trigger on-demand updates at any time via the **Refresh Now** button entity or `homeassistant.update_entity`.
+- If live tracking is started in the mobile app, Home Assistant only switches to the faster live tracking interval at its next normal poll. Press **Refresh Now** to switch immediately.
 - After adding or removing a tracker in the app, press **Refresh Now** or reload the integration. Regular polling does not check for this.
 
 ## Development

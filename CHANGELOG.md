@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.0-alpha.7] - 2026-12-26
+
+### Added
+- **Live tracking polling interval** option (default 2 minutes): status and position are fetched more often while live tracking is active.
+
 ## [0.1.0-alpha.6] - 2026-12-26
 
 ### Changed
@@ -79,7 +84,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Removed
 - Deprecated `battery_level` property override on `ItsMyDogTrackerEntity` (battery is provided by the dedicated `Battery` sensor entity).
 
-[Unreleased]: https://github.com/seuffert/ha-itsmydog/compare/0.1.0-alpha.6...HEAD
+[Unreleased]: https://github.com/seuffert/ha-itsmydog/compare/0.1.0-alpha.7...HEAD
+[0.1.0-alpha.7]: https://github.com/seuffert/ha-itsmydog/compare/0.1.0-alpha.6...0.1.0-alpha.7
 [0.1.0-alpha.6]: https://github.com/seuffert/ha-itsmydog/compare/0.1.0-alpha.5...0.1.0-alpha.6
 [0.1.0-alpha.5]: https://github.com/seuffert/ha-itsmydog/compare/0.1.0-alpha.4...0.1.0-alpha.5
 [0.1.0-alpha.4]: https://github.com/seuffert/ha-itsmydog/compare/0.1.0-alpha.3...0.1.0-alpha.4
