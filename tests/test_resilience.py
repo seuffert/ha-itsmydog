@@ -120,6 +120,33 @@ async def test_expired_plan_does_not_block_other_trackers(
     assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is None
 
 
+async def test_plan_expiring_while_running_is_reported_until_renewed(
+    hass: HomeAssistant,
+    mock_api_client: AsyncMock,
+    mock_config_entry: MockConfigEntry,
+) -> None:
+    """HTTP 402 during polling raises the repair issue; only a renewal clears it."""
+    device = await _setup(hass, mock_config_entry)
+    issue_id = f"no_active_service_{mock_config_entry.entry_id}_1"
+
+    async def _issue_after_poll(error: type[Exception] | None) -> bool:
+        mock_api_client.async_get_status.side_effect = error
+        mock_api_client.async_get_fences.side_effect = error
+        await device.status.async_refresh()
+        await device.details.async_refresh()
+        await hass.async_block_till_done()
+        return ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is not None
+
+    assert not await _issue_after_poll(ItsMyDogConnectionError)
+    assert await _issue_after_poll(ItsMyDogPaymentRequiredError)
+    assert await _issue_after_poll(ItsMyDogRateLimitError)
+    assert not await _issue_after_poll(None)
+
+    assert await _issue_after_poll(ItsMyDogPaymentRequiredError)
+    assert await hass.config_entries.async_unload(mock_config_entry.entry_id)
+    assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is None
+
+
 @pytest.mark.parametrize("method", ["async_get_devices", "async_get_trips"])
 async def test_setup_retry_waits_for_rate_limit(
     hass: HomeAssistant,

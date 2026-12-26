@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.0-alpha.8] - 2026-12-26
+
+### Fixed
+- The repair issue for an inactive service plan now also appears when a plan expires while Home Assistant is running, not only during setup.
+
 ## [0.1.0-alpha.7] - 2026-12-26
 
 ### Added
@@ -84,7 +89,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Removed
 - Deprecated `battery_level` property override on `ItsMyDogTrackerEntity` (battery is provided by the dedicated `Battery` sensor entity).
 
-[Unreleased]: https://github.com/seuffert/ha-itsmydog/compare/0.1.0-alpha.7...HEAD
+[Unreleased]: https://github.com/seuffert/ha-itsmydog/compare/0.1.0-alpha.8...HEAD
+[0.1.0-alpha.8]: https://github.com/seuffert/ha-itsmydog/compare/0.1.0-alpha.7...0.1.0-alpha.8
 [0.1.0-alpha.7]: https://github.com/seuffert/ha-itsmydog/compare/0.1.0-alpha.6...0.1.0-alpha.7
 [0.1.0-alpha.6]: https://github.com/seuffert/ha-itsmydog/compare/0.1.0-alpha.5...0.1.0-alpha.6
 [0.1.0-alpha.5]: https://github.com/seuffert/ha-itsmydog/compare/0.1.0-alpha.4...0.1.0-alpha.5

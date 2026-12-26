@@ -85,6 +85,56 @@ def _async_remove_deleted_trackers(
             registry.async_remove_device(device.id)
 
 
+def _inactive_plan_issue_id(entry: ItsMyDogConfigEntry, tracker_number: int) -> str:
+    """Return the repair issue ID for a tracker without a service plan.
+
+    Diagnostics downloads include issue IDs, so it leaves out the serial number.
+    """
+    return f"no_active_service_{entry.entry_id}_{tracker_number}"
+
+
+@callback
+def _async_create_inactive_plan_issue(
+    hass: HomeAssistant, issue_id: str, name: str
+) -> None:
+    """Tell the user that a tracker has no active service plan."""
+    ir.async_create_issue(
+        hass,
+        DOMAIN,
+        issue_id,
+        is_fixable=False,
+        severity=ir.IssueSeverity.WARNING,
+        translation_key="no_active_service",
+        translation_placeholders={"name": name},
+    )
+
+
+@callback
+def _async_watch_active_tracker(
+    hass: HomeAssistant,
+    entry: ItsMyDogConfigEntry,
+    device_coordinators: ItsMyDogDeviceCoordinators,
+    tracker_number: int,
+) -> None:
+    """Report when a running tracker's service plan expires, until it is renewed."""
+    issue_id = _inactive_plan_issue_id(entry, tracker_number)
+    coordinators = (device_coordinators.status, device_coordinators.details)
+
+    @callback
+    def _async_update_issue() -> None:
+        if any(_has_no_active_service(coordinator) for coordinator in coordinators):
+            _async_create_inactive_plan_issue(
+                hass, issue_id, device_coordinators.details.data.device.name
+            )
+        # Other errors say nothing about the plan, so they keep an existing issue.
+        elif all(coordinator.last_update_success for coordinator in coordinators):
+            ir.async_delete_issue(hass, DOMAIN, issue_id)
+
+    for coordinator in coordinators:
+        entry.async_on_unload(coordinator.async_add_listener(_async_update_issue))
+    entry.async_on_unload(lambda: ir.async_delete_issue(hass, DOMAIN, issue_id))
+
+
 @callback
 def _async_watch_inactive_tracker(
     hass: HomeAssistant,
@@ -96,17 +146,8 @@ def _async_watch_inactive_tracker(
     tracker_number: int,
 ) -> None:
     """Report a tracker without a service plan and reload once it is active again."""
-    # Diagnostics downloads include issue IDs, so leave out the serial number.
-    issue_id = f"no_active_service_{entry.entry_id}_{tracker_number}"
-    ir.async_create_issue(
-        hass,
-        DOMAIN,
-        issue_id,
-        is_fixable=False,
-        severity=ir.IssueSeverity.WARNING,
-        translation_key="no_active_service",
-        translation_placeholders={"name": summary.name},
-    )
+    issue_id = _inactive_plan_issue_id(entry, tracker_number)
+    _async_create_inactive_plan_issue(hass, issue_id, summary.name)
 
     async def _async_check(_now: datetime) -> None:
         try:
@@ -126,8 +167,10 @@ def _async_watch_inactive_tracker(
 def _has_no_active_service(coordinator: ItsMyDogBaseCoordinator[Any]) -> bool:
     """Return True if the coordinator's last poll failed with HTTP 402."""
     error = coordinator.last_exception
-    return error is not None and isinstance(
-        error.__cause__, ItsMyDogPaymentRequiredError
+    return (
+        not coordinator.last_update_success
+        and error is not None
+        and isinstance(error.__cause__, ItsMyDogPaymentRequiredError)
     )
 
 
@@ -242,6 +285,7 @@ async def async_setup_entry(
         entry.async_on_unload(
             details_coordinator.async_add_listener(remove_deleted_fences)
         )
+        _async_watch_active_tracker(hass, entry, device_coordinators, tracker_number)
 
     entry.runtime_data = ItsMyDogRuntimeData(
         client=client,

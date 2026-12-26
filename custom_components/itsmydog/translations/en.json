@@ -217,7 +217,7 @@
   "issues": {
     "no_active_service": {
       "title": "IT'S MY DOG tracker has no active service plan",
-      "description": "The tracker {name} has no active service plan, so Home Assistant cannot read its data. Renew the plan in the IT'S MY DOG app. Home Assistant checks regularly and adds the tracker automatically once the plan is active."
+      "description": "The tracker {name} has no active service plan, so Home Assistant cannot read its data. Renew the plan in the IT'S MY DOG app. Home Assistant checks regularly, and the tracker works again automatically once the plan is active."
     }
   }
 }

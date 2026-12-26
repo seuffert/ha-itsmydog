@@ -217,7 +217,7 @@
   "issues": {
     "no_active_service": {
       "title": "IT'S MY DOG Tracker ohne aktiven Tarif",
-      "description": "Der Tracker {name} hat keinen aktiven Tarif, daher kann Home Assistant seine Daten nicht abrufen. Verlängere den Tarif in der IT'S MY DOG App. Home Assistant prüft dies regelmäßig und fügt den Tracker automatisch hinzu, sobald der Tarif aktiv ist."
+      "description": "Der Tracker {name} hat keinen aktiven Tarif, daher kann Home Assistant seine Daten nicht abrufen. Verlängere den Tarif in der IT'S MY DOG App. Home Assistant prüft dies regelmäßig, und der Tracker funktioniert automatisch wieder, sobald der Tarif aktiv ist."
     }
   }
 }

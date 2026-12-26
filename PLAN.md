@@ -1,6 +1,6 @@
 # Project Plan: Home Assistant Integration for IT'S MY DOG (IoT Venture)
 
-**Status:** `0.1.0-alpha.7` (Early Development / Active Testing) — Standalone API Client, HA Marketplace Integration & Offline Tests Implemented  
+**Status:** `0.1.0-alpha.8` (Early Development / Active Testing) — Standalone API Client, HA Marketplace Integration & Offline Tests Implemented  
 **Last Updated:** 2026-12-26
 
 ---
@@ -383,9 +383,9 @@ To respect IoT Venture's IP rate limits while supporting configurable intervals 
 - [x] Keep Safe Zone state while a resting tracker is still reported as online (it can be silent for 6+ hours); **Maximum position age** only applies when it is offline or the API is unreachable
 - [x] Default live tracking duration of 60 minutes
 - [ ] Flashlight switch is unavailable whenever `led_activatable` is `false`, even if the light is on, so it cannot be turned off from Home Assistant. Check on real hardware whether both can occur together
-- [ ] Show the inactive service plan repair issue also when a plan expires while the integration is running (currently only checked during setup)
+- [x] Show the inactive service plan repair issue also when a plan expires while the integration is running
 - [x] Poll status and position faster while live tracking is active (own option, default 2 minutes; never slower than the normal interval; `429` backs off from the normal interval)
-- [ ] Pin development dependencies (lock file) and GitHub Actions versions
-- [ ] Run `Validate Marketplace` and `hassfest` only once per release (pushing `main` and a tag together starts both twice; one run failed on a temporary `hacs.json` download error)
+- [x] Lock development dependencies (`uv.lock`) for CI and the dev container. The hassfest and HACS actions stay unpinned on purpose: both pull their latest validator image anyway
+- [x] Run `Validate Marketplace` and `hassfest` only once per release (push trigger limited to `main`)
 - [ ] Retake the Sensors screenshot once Safe Zones show a real state, and add a map screenshot with a made-up location
 - [ ] Soak testing in Home Assistant (Marketplace install with pre-releases enabled, zone entry/exit automations, write/control actions, long-term activity/walk statistics, reauth)
