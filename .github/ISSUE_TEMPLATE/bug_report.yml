@@ -1,0 +1,100 @@
+name: Bug report
+description: Report a problem with the IT'S MY DOG integration
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping to improve this integration!
+
+        **This report is public.** Please remove personal data such as your email address, access token, tracker serial number, and home location from text, logs, and screenshots.
+
+        Problems with the tracker itself, the mobile app, or your service plan can only be solved by IT'S MY DOG support.
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you start
+      options:
+        - label: I am using the latest release, including pre-releases.
+          required: true
+        - label: I searched the existing issues and did not find this problem.
+          required: true
+
+  - type: input
+    id: integration_version
+    attributes:
+      label: Integration version
+      placeholder: 0.1.0-alpha.8
+    validations:
+      required: true
+
+  - type: input
+    id: ha_version
+    attributes:
+      label: Home Assistant version
+      description: Shown under **Settings** → **About**.
+      placeholder: 2026.12.3
+    validations:
+      required: true
+
+  - type: dropdown
+    id: tracker
+    attributes:
+      label: Tracker
+      options:
+        - Bought from IT'S MY DOG
+        - Migrated Fressnapf tracker
+        - Not sure
+    validations:
+      required: true
+
+  - type: input
+    id: hardware
+    attributes:
+      label: Tracker hardware version
+      description: Shown as **Hardware** on the tracker's device page in Home Assistant.
+      placeholder: "2.1"
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened?
+      description: Describe the problem, what you expected instead, and since when it happens.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Turn on live tracking
+        2. ...
+
+  - type: dropdown
+    id: app
+    attributes:
+      label: Does the IT'S MY DOG app show the correct data?
+      options:
+        - "Yes"
+        - "No"
+        - Not checked
+    validations:
+      required: true
+
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics file
+      description: |
+        Go to **Settings** → **Devices & services** → **IT'S MY DOG**, open the menu of the entry, and select **Download diagnostics**. Then drag the file into this field.
+
+        Your email address, access token, serial number, names, and coordinates are removed automatically. The file still contains times, activity data, your time zone, and a list of your installed custom integrations, so please look through it before uploading.
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Log messages
+      description: Messages mentioning `itsmydog` from **Settings** → **System** → **Logs**.
+      render: text

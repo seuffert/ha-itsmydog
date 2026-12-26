@@ -389,3 +389,18 @@ To respect IoT Venture's IP rate limits while supporting configurable intervals 
 - [x] Run `Validate Marketplace` and `hassfest` only once per release (push trigger limited to `main`)
 - [ ] Retake the Sensors screenshot once Safe Zones show a real state, and add a map screenshot with a made-up location
 - [ ] Soak testing in Home Assistant (Marketplace install with pre-releases enabled, zone entry/exit automations, write/control actions, long-term activity/walk statistics, reauth)
+
+### Phase 5: Beta (`0.1.0-beta.1`)
+
+Switch when all of these are met (earliest about one week after `0.1.0-alpha.8`, released 2026-12-26):
+
+- [x] Confirmed working on a migrated Fressnapf tracker and on a tracker bought directly from IT'S MY DOG (first impression from a second user)
+- [x] Bug report form for GitHub issues
+- [ ] All controls tested on a real tracker (open: energy saving, movement goal, fence alerts)
+- [ ] Flashlight switch stays available while the light is on
+- [ ] Safe Zones stay `on` through a long rest and change `on` → `off` when the dog leaves
+- [ ] Live tracking on a real walk without rate limiting (`rate_limit_backoff_count` stays at 0)
+- [ ] About one week without a serious bug; sign-in lasts and walk totals add up
+- [ ] Final decision on entity names and options, because they stay stable from beta on
+
+A serious bug means another alpha and a few more days of testing. During beta: mainly fixes, no big new features, still published as a pre-release. Stable follows after a few quiet weeks with several users.
