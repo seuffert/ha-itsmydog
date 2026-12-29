@@ -2,7 +2,7 @@
 
 <!-- ha-marketplace:exclude-start -->
 [![GitHub Release](https://img.shields.io/github/v/release/seuffert/ha-itsmydog?include_prereleases&style=flat-square)](https://github.com/seuffert/ha-itsmydog/releases)
-[![Project Stage: Alpha](https://img.shields.io/badge/stage-alpha-orange?style=flat-square)](https://github.com/seuffert/ha-itsmydog/releases)
+[![Project Stage: Beta](https://img.shields.io/badge/stage-beta-yellow?style=flat-square)](https://github.com/seuffert/ha-itsmydog/releases)
 [![Home Assistant 2026.12+](https://img.shields.io/badge/Home%20Assistant-2026.12%2B-41BDF5?style=flat-square&logo=homeassistant&logoColor=white)](https://www.home-assistant.io/)
 [![CI](https://github.com/seuffert/ha-itsmydog/actions/workflows/ci.yaml/badge.svg)](https://github.com/seuffert/ha-itsmydog/actions/workflows/ci.yaml)
 [![Validate with hassfest](https://github.com/seuffert/ha-itsmydog/actions/workflows/hassfest.yaml/badge.svg)](https://github.com/seuffert/ha-itsmydog/actions/workflows/hassfest.yaml)
@@ -12,7 +12,7 @@
 
 Home Assistant custom integration for **IT'S MY DOG** GPS pet trackers (operated by IoT Venture GmbH, including migrated Fressnapf GPS Trackers) using the IoT Venture Pet Tracker API v3.
 
-> **Alpha Release (`0.1.0-alpha.8`) — Early Development:** This integration is in early development and active testing. Entity names, unique IDs, configuration options, and behavior may change before `1.0.0`, and unexpected bugs may occur. Please back up your Home Assistant configuration before testing and report any issues you encounter.
+> **Beta Release (`0.1.0-beta.1`) — Public Testing:** Core features, entity names, unique IDs, and configuration options are now stable. Expect mostly bug fixes while this beta is tested across more setups before `0.1.0`. Please report any issues you encounter.
 
 ## Features
 
@@ -47,7 +47,7 @@ Requires **Home Assistant 2026.12** or newer.
 [![Open your Home Assistant instance and open a repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=seuffert&repository=ha-itsmydog&category=integration)
 
 1. Click the button above (or open **Settings** → **Marketplace** and add `https://github.com/seuffert/ha-itsmydog` as a custom repository).
-2. During alpha testing, enable **Include pre-releases** (or choose an alpha version under **Install another version**).
+2. During beta testing, enable **Include pre-releases** (or choose a beta version under **Install another version**).
 3. Install **IT'S MY DOG** and restart Home Assistant if prompted.
 
 ### Manual Installation (Development)

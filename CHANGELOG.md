@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.0-beta.1] - 2026-12-29
+
+First beta release. Entity names, unique IDs, and configuration options are now considered stable.
+
+### Fixed
+- The **Flashlight** switch now stays available while the light is on even if `led_activatable` is `false`, so it can still be turned off from Home Assistant.
+
 ## [0.1.0-alpha.8] - 2026-12-26
 
 ### Fixed
@@ -89,7 +96,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Removed
 - Deprecated `battery_level` property override on `ItsMyDogTrackerEntity` (battery is provided by the dedicated `Battery` sensor entity).
 
-[Unreleased]: https://github.com/seuffert/ha-itsmydog/compare/0.1.0-alpha.8...HEAD
+[Unreleased]: https://github.com/seuffert/ha-itsmydog/compare/0.1.0-beta.1...HEAD
+[0.1.0-beta.1]: https://github.com/seuffert/ha-itsmydog/compare/0.1.0-alpha.8...0.1.0-beta.1
 [0.1.0-alpha.8]: https://github.com/seuffert/ha-itsmydog/compare/0.1.0-alpha.7...0.1.0-alpha.8
 [0.1.0-alpha.7]: https://github.com/seuffert/ha-itsmydog/compare/0.1.0-alpha.6...0.1.0-alpha.7
 [0.1.0-alpha.6]: https://github.com/seuffert/ha-itsmydog/compare/0.1.0-alpha.5...0.1.0-alpha.6

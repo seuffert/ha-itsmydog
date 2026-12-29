@@ -231,8 +231,11 @@ class ItsMyDogFlashlightSwitch(
     @property
     @override
     def available(self) -> bool:
-        """Return True only when the tracker is connected and LED is activatable."""
-        return super().available and self.coordinator.data.status.led_activatable
+        """Return True when the LED can be activated or is currently on."""
+        status = self.coordinator.data.status
+        return super().available and (
+            status.led_activatable or status.flashlight_enabled
+        )
 
     @property
     @override

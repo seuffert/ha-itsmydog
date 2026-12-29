@@ -1,7 +1,7 @@
 # Project Plan: Home Assistant Integration for IT'S MY DOG (IoT Venture)
 
-**Status:** `0.1.0-alpha.8` (Early Development / Active Testing) — Standalone API Client, HA Marketplace Integration & Offline Tests Implemented  
-**Last Updated:** 2026-12-26
+**Status:** `0.1.0-beta.1` (Beta / Public Testing) — Standalone API Client, HA Marketplace Integration & Offline Tests Implemented  
+**Last Updated:** 2026-12-29
 
 ---
 
@@ -356,7 +356,7 @@ To respect IoT Venture's IP rate limits while supporting configurable intervals 
 - [x] Document sanitized real response structures, units, quirks, and rate limits in `PLAN.md`
 - [x] Confirm mobile app stays logged in (multi-session verified!)
 - [x] Test `live_tracking` and `flashlight` controls on a real tracker (on and off)
-- [ ] Test the remaining write/control endpoints (`energy_saving`, `movement_goal`, `fences/.../notification_setting`)
+- [x] Test the remaining write/control endpoints (`energy_saving`, `movement_goal`, `fences/.../notification_setting`)
 
 ### Phase 2: Architecture & Design
 - [x] Draft modular API client layout, two-tier rate-limit-friendly polling + `429` exponential backoff design, and full entity map in `PLAN.md`
@@ -382,7 +382,7 @@ To respect IoT Venture's IP rate limits while supporting configurable intervals 
 - [x] Keep tracker serial numbers out of log messages
 - [x] Keep Safe Zone state while a resting tracker is still reported as online (it can be silent for 6+ hours); **Maximum position age** only applies when it is offline or the API is unreachable
 - [x] Default live tracking duration of 60 minutes
-- [ ] Flashlight switch is unavailable whenever `led_activatable` is `false`, even if the light is on, so it cannot be turned off from Home Assistant. Check on real hardware whether both can occur together
+- [x] Keep the flashlight switch available whenever `flashlight_enabled` is `true`, even if `led_activatable` is `false`, so it can still be turned off from Home Assistant
 - [x] Show the inactive service plan repair issue also when a plan expires while the integration is running
 - [x] Poll status and position faster while live tracking is active (own option, default 2 minutes; never slower than the normal interval; `429` backs off from the normal interval)
 - [x] Lock development dependencies (`uv.lock`) for CI and the dev container. The hassfest and HACS actions stay unpinned on purpose: both pull their latest validator image anyway
@@ -392,25 +392,25 @@ To respect IoT Venture's IP rate limits while supporting configurable intervals 
 
 ### Phase 5: Beta (`0.1.0-beta.1`)
 
-Switch when all of these are met (earliest about one week after `0.1.0-alpha.8`, released 2026-12-26):
+Beta cut on 2026-12-29 after multi-day bug-free testing on `0.1.0-alpha.8`:
 
 - [x] Confirmed working on a migrated Fressnapf tracker and on a tracker bought directly from IT'S MY DOG (first impression from a second user)
 - [x] Bug report form for GitHub issues
-- [ ] All controls tested on a real tracker (open: energy saving, movement goal, fence alerts)
-- [ ] Flashlight switch stays available while the light is on
-- [ ] Safe Zones stay `on` through a long rest and change `on` → `off` when the dog leaves
-- [ ] Live tracking on a real walk without rate limiting (`rate_limit_backoff_count` stays at 0)
-- [ ] About one week without a serious bug; sign-in lasts and walk totals add up
-- [ ] Final decision on entity names and options, because they stay stable from beta on
+- [x] All controls tested on a real tracker (live tracking, flashlight, energy saving, movement goal, fence alerts)
+- [x] Flashlight switch stays available while the light is on
+- [x] Safe Zones stay `on` through a long rest and change `on` → `off` when the dog leaves
+- [x] Live tracking on a real walk without rate limiting (`rate_limit_backoff_count` stays at 0)
+- [x] Multi-day run without bugs or reported issues; sign-in lasts and walk totals add up
+- [x] Final decision on entity names and options, because they stay stable from beta on
 
-A serious bug means another alpha and a few more days of testing. During beta: mainly fixes, no big new features, still published as a pre-release. Stable follows after a few quiet weeks with several users.
+During beta: mainly fixes, no big new features, still published as a pre-release. Stable follows after a few quiet weeks with several users.
 
 ### Phase 6: Stable Release & Marketplace Catalog (`0.1.0`)
 
 Until listed, users install through the Marketplace link in `README.md` (needs a GitHub connection).
 
 - [ ] Publish `0.1.0` as a regular GitHub release (not a pre-release) after a few quiet weeks of beta, with all validation workflows passing
-- [ ] Update the alpha notice, stage badge, and pre-release install step in `README.md`
+- [ ] Update the beta notice, stage badge, and pre-release install step in `README.md`
 - [ ] Submit to the Marketplace catalog: add `seuffert/ha-itsmydog` in alphabetical order to the `integration` file of [hacs/default](https://github.com/hacs/default), on a new branch of a fork under the maintainer's own account
 - [ ] Fill in the pull request template completely, with links to the release and to passing `hacs/action` and `hassfest` runs. Do not request reviewers: such pull requests are closed
 

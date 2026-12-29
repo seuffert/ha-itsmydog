@@ -339,7 +339,8 @@ async def test_switches_select_number_and_button_actions(
         TEST_SERIAL, enabled=True
     )
 
-    # Flashlight switch is available while led_activatable=True, unavailable when False
+    # Flashlight switch stays available while led_activatable=True or light is on,
+    # and becomes unavailable only when led_activatable=False and light is off.
     assert _require_state(hass, flash_id).state == STATE_OFF
     await hass.services.async_call(
         SWITCH_DOMAIN,
@@ -351,6 +352,21 @@ async def test_switches_select_number_and_button_actions(
 
     raw_status = load_synthetic_fixture("status.json")
     raw_status["led_activatable"] = False
+    raw_status["flashlight_enabled"] = True
+    mock_api_client.async_get_status.return_value = DeviceStatus.from_dict(raw_status)
+    await mock_config_entry.runtime_data.devices[TEST_SERIAL].status.async_refresh()
+    await hass.async_block_till_done()
+    assert _require_state(hass, flash_id).state == STATE_ON
+
+    await hass.services.async_call(
+        SWITCH_DOMAIN,
+        SERVICE_TURN_OFF,
+        {ATTR_ENTITY_ID: flash_id},
+        blocking=True,
+    )
+    mock_api_client.async_set_flashlight.assert_awaited_with(TEST_SERIAL, enabled=False)
+
+    raw_status["flashlight_enabled"] = False
     mock_api_client.async_get_status.return_value = DeviceStatus.from_dict(raw_status)
     await mock_config_entry.runtime_data.devices[TEST_SERIAL].status.async_refresh()
     await hass.async_block_till_done()
