@@ -16,7 +16,7 @@ dev = [
   "habluetooth==7.2.1",
   "mypy>=1.15.0",
   "pytest-cov>=6.0.0",
-  "pytest-homeassistant==2026.12.3",
+  "pytest-homeassistant==2026.12.4",
   "ruff>=0.17.7",
 ]
 
